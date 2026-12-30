@@ -70,6 +70,7 @@ export class Controller {
     });
     this.observer.observe(canvas);
     canvas.addEventListener("wheel", this.wheel, { passive: false });
+    marker.addEventListener("wheel", this.wheel, { passive: false });
     canvas.addEventListener("pointerdown", this.down);
     canvas.addEventListener("pointermove", this.drag);
     canvas.addEventListener("pointerup", this.up);
@@ -86,6 +87,7 @@ export class Controller {
     cancelAnimationFrame(this.queued);
     window.clearTimeout(this.settling);
     this.canvas.removeEventListener("wheel", this.wheel);
+    this.marker.removeEventListener("wheel", this.wheel);
     this.canvas.removeEventListener("pointerdown", this.down);
     this.canvas.removeEventListener("pointermove", this.drag);
     this.canvas.removeEventListener("pointerup", this.up);
@@ -204,7 +206,13 @@ export class Controller {
   private wheel = (event: WheelEvent) => {
     event.preventDefault();
     const delta = event.deltaY * (event.deltaMode === 1 ? 16 : 1);
-    this.zoomAt(Math.exp(-clamp(delta, -300, 300) * 0.0025), event.offsetX, event.offsetY);
+    // Events on the marker or its flag have offsets relative to the overlay.
+    const rect = event.currentTarget === this.marker ? this.canvas.getBoundingClientRect() : null;
+    this.zoomAt(
+      Math.exp(-clamp(delta, -300, 300) * 0.0025),
+      rect ? event.clientX - rect.left : event.offsetX,
+      rect ? event.clientY - rect.top : event.offsetY,
+    );
     clearTimeout(this.settling);
     this.settling = window.setTimeout(() => {
       this.settling = 0;
