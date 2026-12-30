@@ -10,7 +10,9 @@ import "@fontsource-variable/manrope";
 import "./style.css";
 import "./quiz/quiz.css";
 import { Trophy, X } from "lucide-react";
-import { type Round, type Mode, type Question, answer, newRound, advance } from "./quiz/game";
+import type { Round, Guess } from "./quiz/game";
+import { answer, advance } from "./quiz/scoring";
+import { regionViews } from "./quiz/regions";
 
 const Quiz = lazy(() => import("./quiz/Quiz").then((module) => ({ default: module.Quiz })));
 
@@ -49,10 +51,7 @@ function App({ atlas }: { atlas: AtlasData }) {
     setRound(undefined);
     setFocusId((id) => id + 1);
   };
-  const start = (mode: Mode, retry?: Question[]) => {
-    setRound(newRound(catalog.countries, mode, retry));
-  };
-  const pick = useCallback((choice: Country | null) => {
+  const pick = useCallback((choice: Guess) => {
     setRound((r) => (r ? answer(r, choice) : r));
   }, []);
   const next = () => {
@@ -129,12 +128,13 @@ function App({ atlas }: { atlas: AtlasData }) {
           {...{ atlas, clear, focusId, showSources }}
           country={quiz ? (mapQuiz && answered ? activeQuestion.target : undefined) : country}
           quiz={mapQuiz}
+          region={mapQuiz && round ? regionViews[round.continent] : undefined}
           locked={quiz && (!mapQuiz || answered)}
           choose={mapQuiz ? pick : choose}
         />
         {quiz && (
           <Suspense fallback={null}>
-            <Quiz {...{ round, pick, start, next, exit }} />
+            <Quiz {...{ atlas, round, pick, setRound, next, exit }} />
           </Suspense>
         )}
         {!quiz && country && (

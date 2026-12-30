@@ -1,5 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
+import { difficultyOf } from "../src/data/difficulty.ts";
 import type { CountryDatabase } from "../src/data/catalog.ts";
 
 // JSON is the editable source. Keep the structured data and derive tables for
@@ -8,7 +9,7 @@ export function populate(db: DatabaseSync) {
   const data: CountryDatabase = JSON.parse(readFileSync("public/data/countries.json", "utf8"));
   db.exec(`
     PRAGMA foreign_keys = ON;
-    PRAGMA user_version = 1;
+    PRAGMA user_version = 2;
     BEGIN;
     CREATE TABLE countries (
       name TEXT PRIMARY KEY,
@@ -23,6 +24,11 @@ export function populate(db: DatabaseSync) {
       government TEXT NOT NULL,
       record TEXT NOT NULL CHECK(json_valid(record))
     ) STRICT;
+    CREATE TABLE quiz_groups (
+      code TEXT PRIMARY KEY REFERENCES countries(code),
+      difficulty TEXT NOT NULL CHECK(difficulty IN ('하','중','상'))
+    ) STRICT;
+    CREATE INDEX quiz_difficulty ON quiz_groups(difficulty);
     CREATE TABLE names (
       name TEXT COLLATE NOCASE NOT NULL,
       code TEXT REFERENCES countries(code) NOT NULL,
@@ -63,6 +69,7 @@ export function populate(db: DatabaseSync) {
       ('sources','https://github.com/Moonflute/worldscountry#데이터-출처');
   `);
   const country = db.prepare("INSERT INTO countries VALUES (?,?,?,?,?,?,?,?,?,?,?)");
+  const group = db.prepare("INSERT INTO quiz_groups VALUES (?,?)");
   const alias = db.prepare("INSERT OR IGNORE INTO names VALUES (?,?)");
   const capital = db.prepare("INSERT INTO capitals VALUES (?,?,?)");
   const border = db.prepare("INSERT INTO borders VALUES (?,?)");
@@ -82,6 +89,9 @@ export function populate(db: DatabaseSync) {
       c.government.type,
       JSON.stringify(c),
     );
+    const level = difficultyOf(c.code);
+    if (!level) throw new Error("Missing quiz group for " + c.code);
+    group.run(c.code, level);
     for (const n of [name, c.english, c.officialName, c.code, c.iso2, ...c.aliases, ...c.nativeNames]) {
       if (n) alias.run(n, c.code);
     }

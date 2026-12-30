@@ -108,3 +108,17 @@ export function globeZoom(c: Camera, scale: number, x: number, y: number): Camer
   const lon = Math.atan2(east, depth) - Math.atan2(u, front * Math.cos(lat) - v * Math.sin(lat));
   return { lon: wrap(c.lon + lon / rad), lat: clamp(lat / rad, -89, 89), scale };
 }
+
+export interface RegionView {
+  lon: number;
+  lat: number;
+  width: number;
+  height: number;
+}
+export function viewForRegion(mode: Mode, f: Frame, region: RegionView): Camera {
+  const { lon, lat, width, height } = region;
+  const span = (degrees: number) =>
+    mode === "map" ? degrees : 2 * Math.sin(Math.min(90, degrees / 2) * rad);
+  const fit = Math.min((f.width * 0.88) / span(width), (f.height * 0.8) / span(height));
+  return { lon, lat, scale: Math.max(minScale(mode, f), fit) };
+}

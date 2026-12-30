@@ -3,7 +3,7 @@
   "name": "World Atlas · 세계 지도와 퀴즈",
   "short_name": "World Atlas",
   "lang": "ko",
-  "description": "세계 지도와 지구본으로 250개 국가와 지역을 탐색하고 국기, 수도, 위치 퀴즈를 풀어보세요.",
+  "description": "세계 지도와 지구본으로 250개 국가와 지역을 탐색하고 대륙과 난이도별로 국기, 수도, 나라 모양, 위치, 인구·GDP·면적 퀴즈를 풀어보세요.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

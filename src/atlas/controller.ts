@@ -8,6 +8,8 @@ import {
   minScale,
   rad,
   viewFor,
+  viewForRegion,
+  type RegionView,
   wrap,
   type Camera,
   type Frame,
@@ -16,7 +18,13 @@ import {
 import { Renderer, type MapPreferences } from "./renderer";
 
 export const defaults: MapPreferences = { terrain: true, satellite: false, names: true, grid: true };
-export type Selection = { quiz: boolean; country?: Country; mode: Mode; prefs: MapPreferences };
+export type Selection = {
+  region?: RegionView;
+  quiz: boolean;
+  country?: Country;
+  mode: Mode;
+  prefs: MapPreferences;
+};
 type Pointer = { x: number; y: number };
 
 function gesture(pointers: Map<number, Pointer>) {
@@ -106,7 +114,9 @@ export class Controller {
   update(selection: Selection, refocus: boolean) {
     const changedCountry = this.selection.country !== selection.country;
     const changedMode =
-      this.selection.mode !== selection.mode || this.selection.quiz !== selection.quiz;
+      this.selection.mode !== selection.mode ||
+      this.selection.quiz !== selection.quiz ||
+      this.selection.region !== selection.region;
     this.selection = selection;
     this.frame = this.measure();
     if (changedCountry || changedMode || refocus) this.reset(!changedMode);
@@ -115,9 +125,13 @@ export class Controller {
 
   reset(animate = true, world = false) {
     const { mode, country } = this.selection;
-    const to = viewFor(mode, this.frame, world ? undefined : country);
+    const region = this.selection.region;
+    const to =
+      region && !country && !world
+        ? viewForRegion(mode, this.frame, region)
+        : viewFor(mode, this.frame, world ? undefined : country);
     if (this.selection.quiz && !world) {
-      if (!country && mode === "map" && this.frame.height > this.frame.width) {
+      if (!region && !country && mode === "map" && this.frame.height > this.frame.width) {
         to.scale = Math.max(to.scale, this.frame.height / 196);
         to.lat = 9;
       }

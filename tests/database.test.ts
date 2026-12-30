@@ -25,6 +25,13 @@ test("SQLite export supports lookup, joins, and GDP quizzes without external fil
       .all();
     assert.equal(gdp.length, 193);
     assert.equal(gdp[0].name, "미국");
+    assert.equal(db.prepare("SELECT count(*) AS n FROM quiz_groups").get()?.n, 250);
+    assert.equal(
+      db
+        .prepare("SELECT difficulty FROM countries JOIN quiz_groups USING(code) WHERE name='대한민국'")
+        .get()?.difficulty,
+      "하",
+    );
     assert.deepEqual(db.prepare("PRAGMA foreign_key_check").all(), []);
   } finally {
     db.close();

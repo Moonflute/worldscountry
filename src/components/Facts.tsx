@@ -23,32 +23,13 @@ import {
   FlagTriangleRight,
   type LucideIcon,
 } from "lucide-react";
+import { number, money } from "../data/format";
 import type { Country, Statistic } from "../data/catalog";
 
 const currencyNames = new Intl.DisplayNames("ko", { type: "currency", fallback: "none" });
 type Fact = [LucideIcon, string, string, Statistic?];
 export const tabs = ["기본 정보", "경제·사회", "지정학 정보"] as const;
 export type Tab = (typeof tabs)[number];
-
-function number(n: number, places = 2) {
-  return n.toLocaleString("ko-KR", { maximumFractionDigits: places });
-}
-
-function money(value: number) {
-  // Use large Korean denominations for total GDP, retaining raw USD in the database.
-  if (value >= 1e12) {
-    const total = Math.round(value / 1e8);
-    const remainder = total % 10000;
-    return (
-      number(Math.floor(total / 10000)) +
-      "조" +
-      (remainder ? " " + number(remainder) + "억" : "") +
-      " 달러"
-    );
-  }
-  if (value >= 1e8) return number(value / 1e8, value >= 1e10 ? 0 : 2) + "억 달러";
-  return number(value / 1e4, 0) + "만 달러";
-}
 
 function stat(
   icon: LucideIcon,

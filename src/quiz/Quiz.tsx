@@ -1,13 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ArrowRight,
   Check,
-  ChevronRight,
-  Flag as FlagIcon,
-  Landmark,
-  MapPinned,
   RefreshCcw,
-  Shuffle,
   Trophy,
   X,
   RotateCcw,
@@ -15,21 +10,49 @@ import {
   CircleX,
 } from "lucide-react";
 import { Flag } from "../components/Flag";
+import type { AtlasData, Borders } from "../data/load";
 import type { Country } from "../data/catalog";
-import { optionText, titles, type Mode, type Round, type Question } from "./game";
+import {
+  defaults,
+  newRound,
+  optionText,
+  retryMistakes,
+  titles,
+  type Guess,
+  type Mode,
+  type Round,
+  type Question,
+} from "./game";
+import { Menu } from "./Menu";
+import { Estimate, EstimateResult, NumericPrompt } from "./Numbers";
+import { metricNames, valueLabel } from "./metrics";
+import { silhouette } from "./silhouette";
 
 interface QuizProps {
+  atlas: AtlasData;
   round?: Round;
-  start: (mode: Mode, retry?: Question[]) => void;
-  pick: (country: Country | null) => void;
+  setRound: (round?: Round) => void;
+  pick: (choice: Guess) => void;
   next: () => void;
   exit: () => void;
 }
-const modes = [
-  { mode: "flag", icon: FlagIcon, description: "국기를 보고 나라 이름 고르기" },
-  { mode: "capital", icon: Landmark, description: "나라 이름을 보고 수도 고르기" },
-  { mode: "map", icon: MapPinned, description: "세계 지도에서 나라를 찾아 누르기" },
-] as const;
+
+function Outline({ country, borders }: { country: Country; borders: Borders }) {
+  const path = useMemo(() => silhouette(borders, country), [borders, country]);
+  return (
+    <svg className="shape-question" viewBox="0 0 312 176" role="img" aria-label="문제 나라의 윤곽">
+      <path d={path} fillRule="evenodd" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function reviewText(q: Question) {
+  if (q.kind === "capital") return q.target.capitals[0].ko;
+  if (q.kind === "map") return q.target.subregion;
+  if (q.kind === "flag") return "국기";
+  if ("metric" in q) return valueLabel(q.metric, q.target);
+  return "나라 모양";
+}
 
 function Sheet({ exit, children, title }: { exit: () => void; children: ReactNode; title: string }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -54,7 +77,11 @@ function Progress({ round }: { round: Round }) {
   return (
     <div className="quiz-progress">
       <div className="quiz-kicker">
-        <span>{titles[round.questions[round.index].kind]}</span>
+        <span>
+          {titles[round.questions[round.index].kind]}
+          {round.continent !== "전 세계" && <small> · {round.continent}</small>}
+          {round.difficulty !== "전체" && <small> · {round.difficulty}</small>}
+        </span>
         <span>
           <b>{round.index + 1}</b> / {round.questions.length}
         </span>
@@ -79,7 +106,10 @@ function Progress({ round }: { round: Round }) {
   );
 }
 
-export function Quiz({ round, start, pick, next, exit }: QuizProps) {
+export function Quiz({ atlas, round, setRound, pick, next, exit }: QuizProps) {
+  const [settings, change] = useState(defaults);
+  const countries = atlas.catalog.countries;
+  const start = (mode: Mode) => setRound(newRound(countries, mode, settings));
   const question = round?.questions[round.index];
   const result = round?.answers[round.index];
   const [showHint, setShowHint] = useState(false);
@@ -88,7 +118,7 @@ export function Quiz({ round, start, pick, next, exit }: QuizProps) {
     setShowHint(false);
   }, [question]);
   useEffect(() => {
-    if (result) nextButton.current?.focus({ preventScroll: true });
+    if (result) nextButton.current?.focus();
   }, [result]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -99,10 +129,11 @@ export function Quiz({ round, start, pick, next, exit }: QuizProps) {
         !document.querySelector("dialog[open],.settings-menu")
       )
         exit();
-      if (result) return;
-      if (/^[1-4]$/.test(e.key) && question.kind !== "map") {
+      if (result || !question.options.length || e.isComposing) return;
+      const choice = question.options[Number(e.key) - 1];
+      if (choice && /^[1-4]$/.test(e.key)) {
         e.preventDefault();
-        pick(question.options[Number(e.key) - 1]);
+        pick(choice);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -112,31 +143,7 @@ export function Quiz({ round, start, pick, next, exit }: QuizProps) {
   if (!round)
     return (
       <Sheet title="세계 퀴즈" exit={exit}>
-        <div className="quiz-heading">
-          <span className="quiz-emblem">
-            <Trophy size={24} />
-          </span>
-          <h2>세계 퀴즈</h2>
-          <p>한 번에 10문제씩 풀어보세요.</p>
-        </div>
-        <div className="quiz-modes">
-          {modes.map(({ mode, description, icon: Icon }) => (
-            <button key={mode} className={"quiz-mode mode-" + mode} onClick={() => start(mode)}>
-              <span>
-                <Icon />
-              </span>
-              <span>
-                {titles[mode]}
-                <small>{description}</small>
-              </span>
-              <ChevronRight size={18} />
-            </button>
-          ))}
-        </div>
-        <button className="quiz-cta" onClick={() => start("mixed")}>
-          <Shuffle size={18} />
-          섞어서 풀기
-        </button>
+        <Menu {...{ settings, change, start, countries }} />
       </Sheet>
     );
 
@@ -159,28 +166,24 @@ export function Quiz({ round, start, pick, next, exit }: QuizProps) {
             {wrong.map(({ question: q }) => (
               <div key={q.target.code}>
                 <Flag country={q.target} />
-                <span>{q.target.name}</span>
-                <b>
-                  {q.kind === "capital"
-                    ? q.target.capitals[0].ko
-                    : q.kind === "map"
-                      ? q.target.subregion
-                      : "국기"}
-                </b>
+                <span>
+                  {q.target.name}
+                  {"metric" in q && (
+                    <small>
+                      {metricNames[q.metric]} ·{" "}
+                      {q.kind === "compare"
+                        ? "vs " + q.options.find((c) => c !== q.target)?.name
+                        : titles[q.kind]}
+                    </small>
+                  )}
+                </span>
+                <b>{reviewText(q)}</b>
               </div>
             ))}
           </div>
         )}
         {wrong.length > 0 && (
-          <button
-            className="quiz-cta"
-            onClick={() =>
-              start(
-                round.mode,
-                wrong.map((a) => a.question),
-              )
-            }
-          >
+          <button className="quiz-cta" onClick={() => setRound(retryMistakes(round))}>
             <RotateCcw size={17} />
             틀린 문제 다시 풀기
           </button>
@@ -189,7 +192,7 @@ export function Quiz({ round, start, pick, next, exit }: QuizProps) {
           <button onClick={() => start(round.mode)}>
             <RefreshCcw size={16} />한 번 더
           </button>
-          <button onClick={exit}>지도로 돌아가기</button>
+          <button onClick={() => setRound()}>다른 퀴즈</button>
         </div>
       </Sheet>
     );
@@ -264,6 +267,13 @@ export function Quiz({ round, start, pick, next, exit }: QuizProps) {
               alt="문제 국기"
             />
           </>
+        ) : kind === "shape" ? (
+          <>
+            <h2>어느 나라의 모양일까요?</h2>
+            <Outline country={target} borders={atlas.borders} />
+          </>
+        ) : kind === "compare" || kind === "estimate" ? (
+          <NumericPrompt question={question} />
         ) : (
           <>
             <h2>이 나라의 수도는 어디일까요?</h2>
@@ -274,20 +284,36 @@ export function Quiz({ round, start, pick, next, exit }: QuizProps) {
           </>
         )}
       </div>
-      <div className="choices">
-        {question.options.map((c, i) => {
-          const state = !result ? "" : c === target ? "right" : c === result.choice ? "wrong" : "quiet";
-          return (
-            <button key={c.code} className={state} onClick={() => pick(c)} disabled={!!result}>
-              <span>{state === "right" ? <Check /> : state === "wrong" ? <X /> : i + 1}</span>
-              {optionText(kind, c)}
-            </button>
-          );
-        })}
-      </div>
+      {kind === "estimate" ? (
+        result ? (
+          <EstimateResult question={question} result={result} />
+        ) : (
+          <Estimate key={round.index} metric={question.metric} pick={pick} />
+        )
+      ) : (
+        <div className={"choices" + (kind === "compare" ? " comparison" : "")}>
+          {question.options.map((c, i) => {
+            const state = !result
+              ? ""
+              : c === target
+                ? "right"
+                : c === result.choice
+                  ? "wrong"
+                  : "quiet";
+            return (
+              <button key={c.code} className={state} onClick={() => pick(c)} disabled={!!result}>
+                <span>{state === "right" ? <Check /> : state === "wrong" ? <X /> : i + 1}</span>
+                {kind === "compare" && <Flag country={c} />}
+                {optionText(kind, c)}
+                {kind === "compare" && result && <strong>{valueLabel(question.metric, c)}</strong>}
+              </button>
+            );
+          })}
+        </div>
+      )}
       {result && (
         <div className="choice-feedback">
-          {message}
+          {kind !== "estimate" && message}
           {forward}
         </div>
       )}

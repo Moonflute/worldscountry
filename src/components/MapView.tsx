@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Earth, Map, Layers, Plus, Minus, LocateFixed, Scan, Check, Info } from "lucide-react";
 import { Controller, defaults } from "../atlas/controller";
-import type { Mode } from "../atlas/camera";
+import type { Mode, RegionView } from "../atlas/camera";
 import type { AtlasData } from "../data/load";
 import type { Country } from "../data/catalog";
 import { Flag } from "./Flag";
@@ -9,6 +9,7 @@ import { useDismiss } from "./useDismiss";
 
 interface MapProps {
   quiz?: boolean;
+  region?: RegionView;
   locked?: boolean;
   atlas: AtlasData;
   country?: Country;
@@ -26,6 +27,7 @@ export function MapView({
   focusId,
   showSources,
   quiz = false,
+  region,
   locked = false,
 }: MapProps) {
   const planet = useRef<HTMLCanvasElement>(null);
@@ -59,7 +61,7 @@ export function MapView({
       marker.current!,
       scale.current!,
       atlas,
-      { country, mode, prefs, quiz },
+      { country, mode, prefs, quiz, region },
       (c) => {
         if (!action.current.locked) action.current.choose(c);
       },
@@ -72,9 +74,12 @@ export function MapView({
   }, [atlas]);
 
   useLayoutEffect(() => {
-    controller.current?.update({ country, mode, prefs, quiz }, focusId !== previousFocus.current);
+    controller.current?.update(
+      { country, mode, prefs, quiz, region },
+      focusId !== previousFocus.current,
+    );
     previousFocus.current = focusId;
-  }, [country, mode, options, satellite, quiz, focusId]);
+  }, [country, mode, options, satellite, quiz, region, focusId]);
 
   return (
     <section

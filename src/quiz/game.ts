@@ -1,10 +1,37 @@
+import { difficultyOf, type Difficulty } from "../data/difficulty.ts";
 import type { Country } from "../data/catalog.ts";
+import { metrics, metricValue, type Metric } from "./metrics.ts";
 
-export type Kind = "flag" | "capital" | "map";
+export const continents = [
+  "전 세계",
+  "아시아",
+  "유럽",
+  "아프리카",
+  "북아메리카",
+  "남아메리카",
+  "오세아니아",
+] as const;
+export type Continent = (typeof continents)[number];
+const kinds = ["flag", "capital", "shape", "map", "compare", "estimate"] as const;
+export type Kind = (typeof kinds)[number];
 export type Mode = Kind | "mixed";
-export type Question = { kind: Kind; target: Country; options: Country[] };
-export type Answer = { question: Question; choice: Country | null; correct: boolean };
-export interface Round {
+export interface Settings {
+  continent: Continent;
+  difficulty: Difficulty | "전체";
+  metric: Metric;
+}
+export const defaults: Settings = { continent: "전 세계", difficulty: "전체", metric: "population" };
+type Topic =
+  { kind: "flag" | "capital" | "shape" | "map" } | { kind: "compare" | "estimate"; metric: Metric };
+export type Question = Topic & { target: Country; options: Country[] };
+export type Guess = Country | number | null;
+export type Answer = {
+  question: Question;
+  choice: Country | null;
+  estimate: number | null;
+  correct: boolean;
+};
+export interface Round extends Settings {
   mode: Mode;
   questions: Question[];
   answers: Answer[];
@@ -13,11 +40,15 @@ export interface Round {
 export const titles = {
   flag: "국기 맞히기",
   capital: "수도 맞히기",
+  shape: "나라 모양",
   map: "지도에서 찾기",
+  compare: "두 나라 비교",
+  estimate: "숫자 맞히기",
   mixed: "섞어서 풀기",
 };
+export const roundLength = 10;
 
-function shuffle<T>(items: T[]) {
+function shuffle<T>(items: readonly T[]) {
   const copy = [...items];
   for (let i = copy.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -26,16 +57,36 @@ function shuffle<T>(items: T[]) {
   return copy;
 }
 
-// The multiple choice pool needs one unambiguous capital per question.
-// For map questions use countries with enough land to tap on a small screen.
-export function eligible(c: Country, kind: Kind) {
+export function inContinent(c: Country, continent: Continent) {
+  if (continent === "전 세계") return true;
+  if (c.region === "아메리카")
+    return continent === (c.subregion === "남아메리카" ? "남아메리카" : "북아메리카");
+  return c.region === continent;
+}
+
+export function countriesInScope(countries: Country[], settings: Settings) {
+  return countries.filter(
+    (c) =>
+      c.unMember &&
+      inContinent(c, settings.continent) &&
+      (settings.difficulty === "전체" || difficultyOf(c.code) === settings.difficulty),
+  );
+}
+
+export function eligible(c: Country, kind: Kind, metric: Metric = "population") {
   if (!c.unMember) return false;
   if (kind === "map") return c.areaKm2 >= 50000;
+  // Very small states can be reduced to a few vertices in the offline layer.
+  if (kind === "shape") return c.areaKm2 >= 1000;
   if (kind === "capital")
     return (
       c.capitals.length === 1 &&
       !["NRU", "ISR", "YEM", "IDN", "MYS", "NLD", "BEN", "CIV", "TZA", "GNQ"].includes(c.code)
     );
+  if (kind === "compare" || kind === "estimate") {
+    const value = metricValue(c, metric);
+    return Number.isFinite(value) && value > 0;
+  }
   return true;
 }
 
@@ -43,45 +94,99 @@ export function optionText(kind: Kind, country: Country) {
   return kind === "capital" ? country.capitals[0].ko : country.name;
 }
 
-function makeQuestion(countries: Country[], kind: Kind, target: Country): Question {
-  if (kind === "map") return { kind, target, options: [] };
+function topic(kind: Kind, metric: Metric): Topic {
+  return kind === "compare" || kind === "estimate" ? { kind, metric } : { kind };
+}
+
+function poolFor(countries: Country[], item: Topic) {
+  const pool = countries.filter((c) =>
+    eligible(c, item.kind, "metric" in item ? item.metric : undefined),
+  );
+  // Some difficulty groups consist entirely of islands and small states.
+  // The regional camera makes those reachable with a few zoom steps.
+  if (item.kind === "map" && !pool.length) pool.push(...countries.filter((c) => c.areaKm2 >= 10000));
+  if ((item.kind === "shape" || item.kind === "capital" || item.kind === "flag") && pool.length < 2)
+    return { pool, targets: [] };
+  if (item.kind !== "compare") return { pool, targets: pool };
+  // Reserve at least one strictly smaller opponent for every correct answer.
+  const smallest = Math.min(...pool.map((c) => metricValue(c, item.metric)));
+  return { pool, targets: pool.filter((c) => metricValue(c, item.metric) > smallest) };
+}
+
+export function questionCount(pool: Country[], mode: Mode, metric: Metric) {
+  if (mode === "mixed") return Math.min(roundLength, pool.length);
+  return Math.min(roundLength, poolFor(pool, topic(mode, metric)).targets.length);
+}
+
+function makeQuestion(pool: Country[], item: Topic, target: Country): Question {
+  if (item.kind === "map" || item.kind === "estimate") return { ...item, target, options: [] };
+  if (item.kind === "compare") {
+    const value = metricValue(target, item.metric);
+    const smaller = pool.filter((c) => metricValue(c, item.metric) < value);
+    const other = smaller[Math.floor(Math.random() * smaller.length)];
+    return { ...item, target, options: shuffle([target, other]) };
+  }
   const options = [target];
-  const taken = new Set([optionText(kind, target)]);
-  for (const other of shuffle(countries)) {
-    if (!eligible(other, kind) || taken.has(optionText(kind, other))) continue;
-    taken.add(optionText(kind, other));
+  const taken = new Set([optionText(item.kind, target)]);
+  for (const other of shuffle(pool)) {
+    const label = optionText(item.kind, other);
+    if (taken.has(label)) continue;
+    taken.add(label);
     options.push(other);
     if (options.length === 4) break;
   }
-  return { kind, target, options: shuffle(options) };
+  return { ...item, target, options: shuffle(options) };
 }
 
-export function newRound(countries: Country[], mode: Mode, retry?: Question[]): Round {
-  const kinds: Kind[] = ["flag", "capital", "map"];
-  const sequence =
+export function newRound(countries: Country[], mode: Mode, settings: Settings = defaults): Round {
+  const scoped = countriesInScope(countries, settings);
+  const length = Math.min(roundLength, scoped.length);
+  const sequence: Kind[] =
     mode === "mixed"
-      ? shuffle(Array.from({ length: 10 }, (_, i) => kinds[i % 3]))
-      : Array<Kind>(10).fill(mode);
-  const pool = shuffle(countries);
-  const questions = retry?.length
-    ? shuffle(retry).map((q) => makeQuestion(countries, q.kind, q.target))
-    : sequence.map((kind) => {
-        const idx = pool.findIndex((c) => eligible(c, kind));
-        const [target] = pool.splice(idx, 1);
-        return makeQuestion(countries, kind, target);
-      });
-  return { questions, mode, index: 0, answers: [] };
+      ? [...shuffle(kinds), ...shuffle(kinds)].slice(0, length)
+      : Array<Kind>(length).fill(mode);
+  const metricOrder = shuffle(metrics);
+  let metricIndex = 0;
+  const pools = new Map<string, ReturnType<typeof poolFor>>();
+  const questions: Question[] = [];
+  const used = new Set<string>();
+  // Deal constrained types first. Oceania has only three large map targets,
+  // and those should not all be consumed by the other types in mixed mode.
+  const slots = sequence
+    .map((kind) => {
+      const metric =
+        mode === "mixed" && (kind === "compare" || kind === "estimate")
+          ? metricOrder[metricIndex++ % metricOrder.length]
+          : settings.metric;
+      const item = topic(kind, metric);
+      const key = kind + metric;
+      if (!pools.has(key)) pools.set(key, poolFor(scoped, item));
+      return { item, ...pools.get(key)! };
+    })
+    .sort((a, b) => a.targets.length - b.targets.length);
+  for (const { item, targets, pool } of slots) {
+    const available = targets.filter((c) => !used.has(c.code));
+    if (!available.length) {
+      if (mode !== "mixed") continue;
+      // A narrow filter may exhaust the same restricted pool twice.
+      const remaining = scoped.find((c) => !used.has(c.code));
+      if (remaining) {
+        used.add(remaining.code);
+        const fallback =
+          scoped.length > 1 ? topic("flag", settings.metric) : topic("estimate", settings.metric);
+        questions.push(makeQuestion(scoped, fallback, remaining));
+      }
+      continue;
+    }
+    const target = available[Math.floor(Math.random() * available.length)];
+    used.add(target.code);
+    questions.push(makeQuestion(pool, item, target));
+  }
+  return { ...settings, mode, questions: shuffle(questions), index: 0, answers: [] };
 }
 
-export function answer(round: Round, choice: Country | null): Round {
-  const question = round.questions[round.index];
-  if (!question || round.answers[round.index]) return round;
-  if (choice && question.kind !== "map" && !question.options.includes(choice)) return round;
-  const result = { question, choice, correct: choice?.code === question.target.code };
-  return { ...round, answers: [...round.answers, result] };
-}
-
-export function advance(round: Round): Round {
-  if (!round.answers[round.index]) return round;
-  return { ...round, index: round.index + 1 };
+export function retryMistakes(round: Round): Round {
+  const missed = round.answers.filter((a) => !a.correct).map((a) => a.question);
+  const questions = shuffle(missed).map((q) => ({ ...q, options: shuffle(q.options) }));
+  return { ...round, questions, index: 0, answers: [] };
 }
