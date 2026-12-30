@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
-    "build": "tsc --noEmit && vite build && node --experimental-strip-types scripts/export.ts",
+    "build": "tsc --noEmit && vite build && node --experimental-strip-types scripts/export.ts && node --experimental-strip-types scripts/pwa.ts",
     "preview": "vite preview"
   },
   "dependencies": {

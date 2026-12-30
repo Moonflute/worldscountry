@@ -95,6 +95,50 @@ export function Sources({ country, close }: { country?: Country; close: () => vo
           영토와 지명의 표기는 특정 정치적 입장을 뜻하지 않습니다.
         </p>
         <p>
+          지구본과 위성 배경은{" "}
+          <a
+            href="https://earthobservatory.nasa.gov/features/BlueMarble"
+            target="_blank"
+            rel="noreferrer"
+          >
+            NASA Earth Observatory Blue Marble
+          </a>
+          을
+          <a href="https://nasa-gibs.github.io/gibs-api-docs/" target="_blank" rel="noreferrer">
+            {" "}
+            GIBS
+          </a>
+          에서 받아 가공했습니다. 확대할 때는{" "}
+          <a href="https://maps.eox.at/" target="_blank" rel="noreferrer">
+            EOX::Maps
+          </a>
+          에서 화면에 보이는 타일을 불러옵니다. 촬영 시점과 지도 제작 시점이 다를 수 있습니다.
+        </p>
+        <p lang="en">
+          Terrain · Data ©{" "}
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+            OpenStreetMap
+          </a>{" "}
+          contributors and{" "}
+          <a href="https://maps.eox.at/#data" target="_blank" rel="noreferrer">
+            others
+          </a>
+          . Rendering ©{" "}
+          <a href="https://eox.at/" target="_blank" rel="noreferrer">
+            EOX
+          </a>
+          .
+          <br />
+          <a href="https://cloudless.eox.at/" target="_blank" rel="noreferrer">
+            EOxCloudless
+          </a>{" "}
+          by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016), released under{" "}
+          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
+            CC BY 4.0
+          </a>
+          .
+        </p>
+        <p>
           <a href="./data/countries.json" download>
             국가 DB (JSON)
           </a>

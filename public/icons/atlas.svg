@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="ocean" x1="0" x2=".8" y1="0" y2="1">
+      <stop stop-color="#059e88"/>
+      <stop offset=".62" stop-color="#007c6d"/>
+      <stop offset="1" stop-color="#005a54"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".26" cy=".2" r=".8">
+      <stop stop-color="#72f5ce" stop-opacity=".4"/>
+      <stop offset="1" stop-color="#057568" stop-opacity=".04"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#ocean)"/>
+  <g transform="rotate(28 256 256)" stroke="#fff" stroke-width="18" fill="none" stroke-linecap="round">
+    <circle cx="256" cy="256" r="176" fill="url(#glow)"/>
+    <ellipse cx="256" cy="256" rx="84" ry="176"/>
+    <path d="M82 256h348M114 153Q256 211 398 153M114 359Q256 301 398 359"/>
+  </g>
+  <circle cx="385" cy="167" r="47" fill="#007c6d"/>
+  <circle cx="385" cy="167" r="32" fill="#ffe180"/>
+</svg>

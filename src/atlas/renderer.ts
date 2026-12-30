@@ -1,13 +1,16 @@
 import { geoGraticule10, geoOrthographic, geoPath } from "d3-geo";
 import type { Coordinates, Country } from "../data/catalog";
 import type { AtlasData } from "../data/load";
-import { clamp, longitudeScale, rad, wrap, type Camera, type Frame, type Mode } from "./camera";
+import { Borders, outlineOf } from "./borders";
+import { visibleExtent } from "./tiles";
+import { longitudeScale, rad, wrap, type Camera, type Frame, type Mode } from "./camera";
 import { labels, type LabelArea } from "./labels";
 import { Terrain } from "./terrain";
 
 const graticule = geoGraticule10();
 
 export interface MapPreferences {
+  satellite: boolean;
   terrain: boolean;
   names: boolean;
   grid: boolean;
@@ -17,26 +20,28 @@ export class Renderer {
   lateral = false;
   private terrain: Terrain;
   private atlas: AtlasData;
-  private shapes = new Map<string, Path2D>();
-  private all = new Path2D();
-  private simple: Path2D;
+  private borders: Borders;
+  private light?: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
-  private hitTest = document.createElement("canvas").getContext("2d")!;
   private names: LabelArea[] = [];
   private project: (point: Coordinates) => Coordinates | null = () => null;
   private invert: (point: Coordinates) => Coordinates | null = () => null;
 
-  constructor(canvas: HTMLCanvasElement, atlas: AtlasData, update: () => void) {
+  constructor(
+    canvas: HTMLCanvasElement,
+    planet: HTMLCanvasElement,
+    atlas: AtlasData,
+    update: () => void,
+  ) {
     this.ctx = canvas.getContext("2d")!;
     this.atlas = atlas;
-    this.terrain = new Terrain(update);
-    const path = geoPath(null).digits(5);
-    this.simple = new Path2D(path(atlas.overview) ?? "");
-    for (const [id, country] of atlas.borders) {
-      const shape = new Path2D(path(country) ?? "");
-      this.shapes.set(id, shape);
-      this.all.addPath(shape);
-    }
+    this.terrain = new Terrain(planet, update);
+    this.borders = new Borders(atlas, update);
+  }
+
+  dispose() {
+    this.terrain.dispose();
+    this.borders.dispose();
   }
 
   pick(x: number, y: number) {
@@ -44,16 +49,15 @@ export class Renderer {
     if (label?.country) return label.country;
     const point = this.invert([x, y]);
     if (!point) return;
-    for (const [id, shape] of this.shapes) {
-      if (this.hitTest.isPointInPath(shape, point[0], point[1], "evenodd"))
-        return this.atlas.catalog.byCode.get(id);
-    }
+    return this.borders.pick(point);
   }
 
-  private emphasize(shape: Path2D, scale: number) {
+  private emphasize(shape: Path2D, scale: number, density: number, area: number, f: Frame) {
     const ctx = this.ctx;
     ctx.save();
-    ctx.fillStyle = "rgba(0,177,143,.66)";
+    // Keep streets and terrain legible when the selection fills the viewport.
+    const coverage = (area * (density / 111) ** 2) / (f.availableWidth * f.availableHeight);
+    ctx.fillStyle = "rgba(0,177,143," + Math.max(0.08, 0.66 / (1 + coverage)) + ")";
     ctx.fill(shape, "evenodd");
     ctx.lineWidth = 5.25 / scale;
     ctx.strokeStyle = "rgba(249,255,251,.97)";
@@ -74,14 +78,17 @@ export class Renderer {
     const ctx = this.ctx;
     const dx = longitudeScale(c),
       dy = c.scale;
-    const areas = moving && dy < 80 ? this.simple : this.all;
+    const shapes = this.borders.visible(visibleExtent(c, f, "map"), active?.code, moving, dy);
+    const areas = this.borders.flat(shapes);
     this.project = ([lon, lat]) => [f.x + wrap(lon - c.lon) * dx, f.y - (lat - c.lat) * dy];
     this.invert = ([x, y]) => [wrap(c.lon + (x - f.x) / dx), c.lat - (y - f.y) / dy];
 
-    ctx.fillStyle = "#c6e3ed";
-    ctx.fillRect(0, 0, f.width, f.height);
-    if (prefs.terrain) this.terrain.drawMap(ctx, f, c, moving);
-    const flatOpacity = prefs.terrain ? clamp((c.scale - 75) / 150, 0, 1) : 1;
+    const satellite = prefs.terrain && prefs.satellite;
+    if (prefs.terrain) this.terrain.drawMap(ctx, f, c, moving, satellite ? "satellite" : "terrain");
+    else {
+      ctx.fillStyle = "#c6e3ed";
+      ctx.fillRect(0, 0, f.width, f.height);
+    }
 
     for (let i = -1; i <= 1; i++) {
       const tx = f.x + (i * 360 - c.lon) * dx;
@@ -89,17 +96,15 @@ export class Renderer {
       ctx.save();
       ctx.translate(tx, f.y + c.lat * dy);
       ctx.scale(dx, -dy);
-      if (flatOpacity > 0) {
-        ctx.fillStyle = "rgba(198,227,237," + flatOpacity + ")";
-        ctx.fillRect(-180, -90, 360, 180);
+      if (!prefs.terrain) {
+        ctx.fillStyle = "#e2ebd5";
+        ctx.fill(areas);
       }
-      ctx.fillStyle = "rgba(226,235,213," + Math.max(0.13, flatOpacity) + ")";
-      ctx.fill(areas);
-      ctx.lineWidth = 1.85 / dy;
-      ctx.strokeStyle = "#ffffffcc";
+      ctx.lineWidth = 1.95 / dy;
+      ctx.strokeStyle = satellite ? "#16302d99" : "#ffffffe8";
       ctx.stroke(areas);
-      ctx.lineWidth = 0.85 / dy;
-      ctx.strokeStyle = "#829c8e";
+      ctx.lineWidth = 0.9 / dy;
+      ctx.strokeStyle = satellite ? "#fcfff8e5" : "#677f79";
       ctx.stroke(areas);
       if (prefs.grid) {
         const step = c.scale < 7 ? 30 : c.scale < 25 ? 10 : c.scale < 80 ? 5 : c.scale < 300 ? 2 : 0.5;
@@ -113,23 +118,32 @@ export class Renderer {
           ctx.lineTo(180, lat);
         }
         ctx.lineWidth = 0.8 / dy;
-        ctx.strokeStyle = "rgba(55,114,127,.16)";
+        ctx.strokeStyle = satellite ? "rgba(220,241,255,.2)" : "rgba(55,114,127,.16)";
         ctx.stroke();
       }
-      const selection = active && this.shapes.get(active.code);
-      if (selection) this.emphasize(selection, dy);
+      const selection = active && this.borders.get(active.code)?.path;
+      if (selection && active) this.emphasize(selection, dy, dy, active.areaKm2, f);
       ctx.restore();
     }
   }
 
-  private globe(c: Camera, f: Frame, prefs: MapPreferences, active: Country | undefined) {
+  private globe(
+    c: Camera,
+    f: Frame,
+    prefs: MapPreferences,
+    active: Country | undefined,
+    moving: boolean,
+  ) {
     const ctx = this.ctx;
+    const gpu =
+      prefs.terrain &&
+      this.terrain.drawGlobe(ctx, f, c, moving, prefs.satellite ? "satellite" : "terrain", prefs.grid);
     const r = c.scale;
     const projection = geoOrthographic()
       .translate([f.x, f.y])
       .rotate([-c.lon, -c.lat])
       .scale(r)
-      .precision(0.4)
+      .precision(moving ? 1.4 : 0.4)
       .clipExtent([
         [0, 0],
         [f.width, f.height],
@@ -141,6 +155,7 @@ export class Renderer {
       return projection(p);
     };
     this.invert = (p) => (Math.hypot(p[0] - f.x, p[1] - f.y) > r ? null : projection.invert!(p));
+    const shapes = this.borders.visible(visibleExtent(c, f, "globe"), active?.code, moving, r * rad);
     ctx.save();
     ctx.beginPath();
     ctx.arc(f.x, f.y, r, 0, Math.PI * 2);
@@ -150,37 +165,32 @@ export class Renderer {
       ctx.fillRect(0, 0, f.width, f.height);
     }
     const path = geoPath(projection, ctx);
-    ctx.beginPath();
-    path(this.atlas.overview);
-    if (!prefs.terrain) {
+    if (prefs.terrain) this.borders.trace(ctx, c, f, shapes);
+    else {
+      ctx.beginPath();
+      for (const shape of shapes) path(shape.data);
       ctx.fillStyle = "#e2ebd5";
       ctx.fill();
     }
-    ctx.lineWidth = 0.85;
+    ctx.lineWidth = 0.95;
     ctx.strokeStyle = "rgba(255,255,245,.88)";
     ctx.stroke();
-    if (prefs.grid) {
+    if (prefs.grid && !gpu) {
       ctx.beginPath();
       path(graticule);
       ctx.lineWidth = 0.7;
       ctx.strokeStyle = "rgba(249,255,255,.38)";
       ctx.stroke();
     }
-    const light = ctx.createRadialGradient(f.x - r * 0.28, f.y - r * 0.32, 0, f.x, f.y, r);
-    light.addColorStop(0, "rgba(255,255,240,.16)");
-    light.addColorStop(0.6, "rgba(175,220,245,0)");
-    light.addColorStop(0.9, "rgba(8,43,75,.24)");
-    light.addColorStop(0.98, "rgba(4,44,77,.5)");
-    light.addColorStop(1, "rgba(149,231,255,.55)");
-    ctx.fillStyle = light;
-    ctx.fillRect(0, 0, f.width, f.height);
-
-    const shape = active && this.atlas.borders.get(active.code);
-    if (shape) {
-      const outline = geoPath(projection)(shape);
-      if (outline) this.emphasize(new Path2D(outline), 1);
-    }
     ctx.restore();
+    // Lighting is independent of rotation. Scale one cached disk with a
+    // transparent halo instead of painting two gradients for each frame.
+    this.light ??= lighting();
+    const size = r * 1.08;
+    ctx.drawImage(this.light, f.x - size, f.y - size, size * 2, size * 2);
+
+    const shape = active && this.borders.get(active.code)?.data;
+    if (shape && active) this.emphasize(outlineOf(shape, projection), 1, r * rad, active.areaKm2, f);
   }
 
   draw(
@@ -191,8 +201,9 @@ export class Renderer {
     active: Country | undefined,
     moving: boolean,
   ) {
+    if (f.width < 1 || f.height < 1) return null;
     const ctx = this.ctx;
-    const ratio = Math.min(2, window.devicePixelRatio);
+    const ratio = Math.min(3, window.devicePixelRatio, Math.sqrt(6200000 / (f.width * f.height)));
     const { canvas } = ctx;
     const width = Math.round(f.width * ratio),
       height = Math.round(f.height * ratio);
@@ -204,11 +215,9 @@ export class Renderer {
     ctx.clearRect(0, 0, f.width, f.height);
     ctx.lineJoin = "round";
     const density = mode === "map" ? c.scale : c.scale * rad;
+    if (!prefs.terrain) this.terrain.hide();
     if (mode === "map") this.flat(c, f, prefs, active, moving);
-    else {
-      if (prefs.terrain) this.terrain.drawGlobe(ctx, f, c, moving);
-      this.globe(c, f, prefs, active);
-    }
+    else this.globe(c, f, prefs, active, moving);
     const p = active ? this.project(active.center) : null;
     // Put the callout beside narrow selections, leaving the border unobstructed.
     this.lateral = !!(
@@ -216,6 +225,7 @@ export class Renderer {
       p &&
       mode === "map" &&
       active.name.length <= 5 &&
+      !(f.width <= 740 && f.height < 710 && f.height > 550) &&
       (Math.sqrt(active.areaKm2) * density) / 111 < 150 &&
       p[0] + Math.min(f.width * 0.17, 84) + active.name.length * 16 + 53 < f.width
     );
@@ -229,8 +239,35 @@ export class Renderer {
           active,
           mode === "globe" ? c.scale : undefined,
           this.lateral,
+          prefs.terrain && prefs.satellite,
         )
       : [];
     return p;
   }
+}
+
+function lighting() {
+  const canvas = document.createElement("canvas");
+  const r = 500,
+    mid = 540;
+  canvas.width = canvas.height = mid * 2;
+  const ctx = canvas.getContext("2d")!;
+  const halo = ctx.createRadialGradient(mid, mid, r - 1, mid, mid, mid);
+  halo.addColorStop(0, "rgba(94,192,255,0)");
+  halo.addColorStop(0.05, "rgba(89,184,255,.5)");
+  halo.addColorStop(0.35, "rgba(75,168,249,.15)");
+  halo.addColorStop(1, "rgba(70,166,249,0)");
+  ctx.fillStyle = halo;
+  ctx.fillRect(0, 0, mid * 2, mid * 2);
+  const light = ctx.createRadialGradient(mid - r * 0.28, mid - r * 0.32, 0, mid, mid, r);
+  light.addColorStop(0, "rgba(255,255,240,.16)");
+  light.addColorStop(0.6, "rgba(175,220,245,0)");
+  light.addColorStop(0.9, "rgba(8,43,75,.24)");
+  light.addColorStop(0.98, "rgba(4,44,77,.5)");
+  light.addColorStop(1, "rgba(149,231,255,.55)");
+  ctx.fillStyle = light;
+  ctx.beginPath();
+  ctx.arc(mid, mid, r, 0, 2 * Math.PI);
+  ctx.fill();
+  return canvas;
 }

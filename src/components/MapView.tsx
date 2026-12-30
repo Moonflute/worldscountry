@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Earth, Map, Layers, Plus, Minus, LocateFixed, Scan, Check, Info } from "lucide-react";
 import { Controller, defaults } from "../atlas/controller";
 import type { Mode } from "../atlas/camera";
@@ -8,6 +8,8 @@ import { Flag } from "./Flag";
 import { useDismiss } from "./useDismiss";
 
 interface MapProps {
+  quiz?: boolean;
+  locked?: boolean;
   atlas: AtlasData;
   country?: Country;
   choose: (country: Country) => void;
@@ -16,13 +18,36 @@ interface MapProps {
   showSources: () => void;
 }
 
-export function MapView({ atlas, country, choose, clear, focusId, showSources }: MapProps) {
+export function MapView({
+  atlas,
+  country,
+  choose,
+  clear,
+  focusId,
+  showSources,
+  quiz = false,
+  locked = false,
+}: MapProps) {
+  const planet = useRef<HTMLCanvasElement>(null);
+  const [miss, setMiss] = useState(false);
+  useEffect(() => {
+    if (!miss) return;
+    const timer = window.setTimeout(() => setMiss(false), 1700);
+    return () => clearTimeout(timer);
+  }, [miss]);
+  const action = useRef({ choose, locked });
+  useLayoutEffect(() => {
+    action.current = { choose, locked };
+    setMiss(false);
+  }, [choose, locked]);
   const canvas = useRef<HTMLCanvasElement>(null);
   const marker = useRef<HTMLButtonElement>(null);
   const scale = useRef<HTMLDivElement>(null);
   const controller = useRef<Controller | null>(null);
   const [mode, setMode] = useState<Mode>("map");
-  const [prefs, setPrefs] = useState(defaults);
+  const [options, setPrefs] = useState(defaults);
+  const [satellite, setSatellite] = useState({ map: false, globe: true });
+  const prefs = { ...options, names: options.names && !quiz, satellite: satellite[mode] };
   const [open, setOpen] = useState(false);
   const settings = useDismiss(open, () => setOpen(false));
   const previousFocus = useRef(focusId);
@@ -30,23 +55,38 @@ export function MapView({ atlas, country, choose, clear, focusId, showSources }:
   useLayoutEffect(() => {
     const instance = new Controller(
       canvas.current!,
+      planet.current!,
       marker.current!,
       scale.current!,
       atlas,
-      { country, mode, prefs },
-      choose,
+      { country, mode, prefs, quiz },
+      (c) => {
+        if (!action.current.locked) action.current.choose(c);
+      },
+      () => {
+        if (!action.current.locked) setMiss(true);
+      },
     );
     controller.current = instance;
     return () => instance.dispose();
-  }, [atlas, choose]);
+  }, [atlas]);
 
   useLayoutEffect(() => {
-    controller.current?.update({ country, mode, prefs }, focusId !== previousFocus.current);
+    controller.current?.update({ country, mode, prefs, quiz }, focusId !== previousFocus.current);
     previousFocus.current = focusId;
-  }, [country, mode, prefs, focusId]);
+  }, [country, mode, options, satellite, quiz, focusId]);
 
   return (
-    <section className={"map-area " + mode + (country ? " selected" : "")} aria-label="세계 지도">
+    <section
+      className={
+        "map-area " +
+        mode +
+        (country && !quiz ? " selected" : "") +
+        (prefs.terrain && prefs.satellite ? " satellite" : "")
+      }
+      aria-label="세계 지도"
+    >
+      <canvas ref={planet} className="planet" hidden aria-hidden="true" />
       <canvas
         ref={canvas}
         tabIndex={0}
@@ -54,8 +94,8 @@ export function MapView({ atlas, country, choose, clear, focusId, showSources }:
         aria-describedby="map-help"
       />
       <span className="sr-only" id="map-help">
-        방향키로 이동, 더하기와 빼기 키로 확대와 축소, Home 키로 원래 위치로 돌아갑니다. 국가 검색에서도
-        나라를 선택할 수 있습니다.
+        방향키로 이동, 더하기와 빼기 키로 확대와 축소, Home 키로 원래 위치로 돌아갑니다. Enter 키로 화면
+        중심의 나라를 선택할 수 있습니다.
       </span>
       <button
         ref={marker}
@@ -75,6 +115,11 @@ export function MapView({ atlas, country, choose, clear, focusId, showSources }:
         )}
       </button>
 
+      {quiz && !locked && miss && (
+        <div role="status" className="map-miss">
+          나라의 경계 안쪽을 눌러주세요.
+        </div>
+      )}
       <div className="modes" aria-label="지도 보기 방식" role="group">
         <button aria-pressed={mode === "map"} onClick={() => setMode("map")}>
           <Map size={18} />
@@ -99,17 +144,30 @@ export function MapView({ atlas, country, choose, clear, focusId, showSources }:
           {open && (
             <div className="settings-menu">
               <strong>지도 설정</strong>
-              {(["terrain", "names", "grid"] as const).map((k) => (
-                <button
-                  key={k}
-                  role="switch"
-                  aria-checked={prefs[k]}
-                  onClick={() => setPrefs({ ...prefs, [k]: !prefs[k] })}
-                >
-                  {{ terrain: "지형 음영", names: "지명 표시", grid: "위도·경도선" }[k]}
-                  <span>{prefs[k] && <Check size={14} />}</span>
-                </button>
-              ))}
+              {(["terrain", "satellite", "names", "grid"] as const)
+                .filter((k) => !(quiz && k === "names") && (k !== "satellite" || prefs.terrain))
+                .map((k) => (
+                  <button
+                    key={k}
+                    role="switch"
+                    aria-checked={prefs[k]}
+                    onClick={() =>
+                      k === "satellite"
+                        ? setSatellite({ ...satellite, [mode]: !satellite[mode] })
+                        : setPrefs({ ...options, [k]: !prefs[k] })
+                    }
+                  >
+                    {
+                      {
+                        terrain: "배경 지도",
+                        satellite: "위성 사진",
+                        names: "지명 표시",
+                        grid: "위도·경도선",
+                      }[k]
+                    }
+                    <span>{prefs[k] && <Check size={14} />}</span>
+                  </button>
+                ))}
             </div>
           )}
         </div>
@@ -134,8 +192,8 @@ export function MapView({ atlas, country, choose, clear, focusId, showSources }:
           aria-label="세계 전체 보기"
           className="tool"
           onClick={() => {
-            if (country) clear();
-            else controller.current?.reset();
+            if (country && !quiz) clear();
+            else controller.current?.reset(true, true);
           }}
         >
           <Scan />
@@ -147,6 +205,32 @@ export function MapView({ atlas, country, choose, clear, focusId, showSources }:
           <Info size={14} />
           지도 데이터
         </button>
+        {prefs.terrain && (
+          <span className="map-credits">
+            {prefs.satellite ? (
+              <a
+                href="https://earthobservatory.nasa.gov/features/BlueMarble"
+                target="_blank"
+                rel="noreferrer"
+              >
+                NASA
+              </a>
+            ) : (
+              <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+                © <span className="wide-credit">OpenStreetMap</span>
+                <span className="short-credit">OSM</span>
+              </a>
+            )}
+            {" · "}
+            <a
+              href={prefs.satellite ? "https://cloudless.eox.at/" : "https://maps.eox.at/"}
+              target="_blank"
+              rel="noreferrer"
+            >
+              © EOX
+            </a>
+          </span>
+        )}
       </div>
     </section>
   );

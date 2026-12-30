@@ -1,5 +1,4 @@
 import type { GeometryCollection, Topology } from "topojson-specification";
-import { feature } from "topojson-client";
 import type { Coordinates, CountryDatabase } from "./catalog";
 import { createCatalog } from "./catalog";
 
@@ -17,21 +16,35 @@ async function data<T>(file: string): Promise<T> {
   return response.json();
 }
 
-export async function loadAtlas() {
-  const [records, cities, detail, overview] = await Promise.all([
+async function atlasFiles(): Promise<[CountryDatabase, City[], Borders, Borders]> {
+  if (import.meta.env.PROD && typeof DecompressionStream === "function") {
+    try {
+      const response = await fetch(import.meta.env.BASE_URL + "data/atlas.pack");
+      if (response.ok && response.body) {
+        const stream = response.body.pipeThrough(new DecompressionStream("gzip"));
+        return await new Response(stream).json();
+      }
+    } catch {
+      /* Static mirrors can always use the original JSON files. */
+    }
+  }
+  return Promise.all([
     data<CountryDatabase>("countries"),
     data<City[]>("cities"),
     data<Borders>("boundaries"),
     data<Borders>("overview"),
   ]);
-  const countries = feature(detail, detail.objects.countries).features;
+}
+
+export async function loadAtlas() {
+  const [records, cities, borders, overview] = await atlasFiles();
   const catalog = createCatalog(records);
   return {
     catalog,
     countriesByArea: [...catalog.countries].sort((a, b) => b.areaKm2 - a.areaKm2),
     cities,
-    borders: new Map(countries.map((shape) => [String(shape.id), shape])),
-    overview: feature(overview, overview.objects.countries),
+    borders,
+    overview,
   };
 }
 export type AtlasData = Awaited<ReturnType<typeof loadAtlas>>;

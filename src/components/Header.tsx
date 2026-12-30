@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { ArrowUpRight, Bookmark, Search, Shuffle, X } from "lucide-react";
+import { ArrowUpRight, Bookmark, Search, Shuffle, Trophy, X } from "lucide-react";
 import type { Catalog, Country } from "../data/catalog";
 import { Flag } from "./Flag";
 import { useDismiss } from "./useDismiss";
@@ -9,6 +9,7 @@ interface HeaderProps {
   choose: (c: Country) => void;
   saved: Country[];
   current?: Country;
+  openQuiz: () => void;
 }
 
 function Result({ country }: { country: Country }) {
@@ -231,6 +232,10 @@ export function Header(props: HeaderProps) {
             </div>
           )}
         </div>
+        <button className="launch-quiz" onClick={props.openQuiz} aria-label="퀴즈" title="세계 퀴즈">
+          <Trophy size={18} />
+          퀴즈
+        </button>
       </nav>
     </header>
   );

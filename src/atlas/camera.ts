@@ -85,3 +85,26 @@ export function viewFor(mode: Mode, f: Frame, country?: Country): Camera {
   );
   return { lon, lat, scale };
 }
+
+// Keep the point beneath a wheel or pinch anchored when zooming an
+// orthographic globe. Outside the visible disk, zoom towards the center.
+export function globeZoom(c: Camera, scale: number, x: number, y: number): Camera {
+  const result = { ...c, scale };
+  const distance = x * x + y * y;
+  if (!distance || distance >= Math.min(c.scale, scale) ** 2) return result;
+  const a = c.lat * rad,
+    east = x / c.scale,
+    north = -y / c.scale;
+  const z = Math.sqrt(1 - distance / (c.scale * c.scale));
+  const depth = z * Math.cos(a) - north * Math.sin(a);
+  if (depth <= 0) return result;
+  const sinLat = z * Math.sin(a) + north * Math.cos(a);
+  const u = x / scale,
+    v = -y / scale,
+    front = Math.sqrt(1 - distance / (scale * scale));
+  const ratio = sinLat / Math.sqrt(1 - u * u);
+  if (Math.abs(ratio) >= 1) return result;
+  const lat = Math.asin(ratio) - Math.atan2(v, front);
+  const lon = Math.atan2(east, depth) - Math.atan2(u, front * Math.cos(lat) - v * Math.sin(lat));
+  return { lon: wrap(c.lon + lon / rad), lat: clamp(lat / rad, -89, 89), scale };
+}

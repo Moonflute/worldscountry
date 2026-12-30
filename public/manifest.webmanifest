@@ -1,0 +1,22 @@
+{
+  "id": "./",
+  "name": "World Atlas · 세계 지도와 퀴즈",
+  "short_name": "World Atlas",
+  "lang": "ko",
+  "description": "세계 지도와 지구본으로 250개 국가와 지역을 탐색하고 국기, 수도, 위치 퀴즈를 풀어보세요.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#007c6d",
+  "background_color": "#ffffff",
+  "categories": ["education", "travel"],
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "세계 퀴즈", "url": "./#quiz", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "세계 전체 보기", "url": "./#world", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

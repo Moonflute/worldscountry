@@ -3,6 +3,7 @@ import type { AtlasData } from "../data/load";
 import {
   clamp,
   frame,
+  globeZoom,
   longitudeScale,
   minScale,
   rad,
@@ -14,8 +15,8 @@ import {
 } from "./camera";
 import { Renderer, type MapPreferences } from "./renderer";
 
-export const defaults: MapPreferences = { terrain: true, names: true, grid: true };
-export type Selection = { country?: Country; mode: Mode; prefs: MapPreferences };
+export const defaults: MapPreferences = { terrain: true, satellite: false, names: true, grid: true };
+export type Selection = { quiz: boolean; country?: Country; mode: Mode; prefs: MapPreferences };
 type Pointer = { x: number; y: number };
 
 function gesture(pointers: Map<number, Pointer>) {
@@ -32,6 +33,7 @@ export class Controller {
   private selection: Selection;
   private marker: HTMLElement;
   private scaleBar: HTMLElement;
+  private missed: () => void;
   private choose: (country: Country) => void;
   private pointers = new Map<number, Pointer>();
   private origin?: Pointer;
@@ -43,18 +45,21 @@ export class Controller {
 
   constructor(
     canvas: HTMLCanvasElement,
+    planet: HTMLCanvasElement,
     marker: HTMLElement,
     scaleBar: HTMLElement,
     atlas: AtlasData,
     selection: Selection,
     choose: (c: Country) => void,
+    missed: () => void,
   ) {
     this.canvas = canvas;
     this.choose = choose;
+    this.missed = missed;
     this.marker = marker;
     this.scaleBar = scaleBar;
     this.selection = selection;
-    this.renderer = new Renderer(canvas, atlas, this.refresh);
+    this.renderer = new Renderer(canvas, planet, atlas, this.refresh);
     this.frame = this.measure();
     this.camera = viewFor(selection.mode, this.frame, selection.country);
     this.observer = new ResizeObserver(() => {
@@ -77,6 +82,7 @@ export class Controller {
   dispose() {
     this.stopped = true;
     this.observer.disconnect();
+    this.renderer.dispose();
     cancelAnimationFrame(this.queued);
     window.clearTimeout(this.settling);
     this.canvas.removeEventListener("wheel", this.wheel);
@@ -88,25 +94,48 @@ export class Controller {
   }
 
   private measure() {
-    return frame(this.canvas.clientWidth, this.canvas.clientHeight, !!this.selection.country);
+    return frame(
+      this.canvas.clientWidth,
+      this.canvas.clientHeight,
+      !!this.selection.country && !this.selection.quiz,
+    );
   }
 
   update(selection: Selection, refocus: boolean) {
-    const changedMode = this.selection.mode !== selection.mode;
+    const changedCountry = this.selection.country !== selection.country;
+    const changedMode =
+      this.selection.mode !== selection.mode || this.selection.quiz !== selection.quiz;
     this.selection = selection;
     this.frame = this.measure();
-    if (changedMode || refocus) this.reset(!changedMode);
+    if (changedCountry || changedMode || refocus) this.reset(!changedMode);
     else this.refresh();
   }
 
-  reset(animate = true) {
+  reset(animate = true, world = false) {
     const { mode, country } = this.selection;
-    const to = viewFor(mode, this.frame, country);
+    const to = viewFor(mode, this.frame, world ? undefined : country);
+    if (this.selection.quiz && !world) {
+      if (!country && mode === "map" && this.frame.height > this.frame.width) {
+        to.scale = Math.max(to.scale, this.frame.height / 196);
+        to.lat = 9;
+      }
+      if (country && mode === "globe") {
+        const size = Math.sqrt(country.areaKm2) / 111;
+        to.scale = Math.max(
+          to.scale,
+          (Math.min(this.frame.width, this.frame.height) * 0.22) / (size * rad),
+        );
+      }
+    }
     this.moveTo(to, animate ? 600 : 0);
   }
 
   private moveTo(to: Camera, duration: number) {
-    if (duration && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (
+      duration &&
+      (to.lon !== this.camera.lon || to.lat !== this.camera.lat || to.scale !== this.camera.scale) &&
+      !matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
       this.animation = { from: this.camera, to, time: performance.now(), duration };
     } else {
       this.animation = undefined;
@@ -149,7 +178,8 @@ export class Controller {
     const power = 10 ** Math.floor(Math.log10(target));
     const km = (target >= 5 * power ? 5 : target >= 2 * power ? 2 : 1) * power;
     this.scaleBar.style.width = Math.round(km / kmPerPx) + "px";
-    this.scaleBar.textContent = km >= 1 ? km + " km" : Math.round(km * 1000) + " m";
+    const label = km >= 1 ? km + " km" : Math.round(km * 1000) + " m";
+    if (this.scaleBar.textContent !== label) this.scaleBar.textContent = label;
   };
 
   private zoomAt(factor: number, x: number, y: number, animate = false) {
@@ -158,17 +188,13 @@ export class Controller {
     const c = animate && this.animation?.duration === 190 ? this.animation.to : this.camera;
     const to = {
       ...c,
-      scale: clamp(
-        c.scale * factor,
-        minScale(mode, f),
-        mode === "globe" ? Math.max(2600, f.height * 3) : 24000,
-      ),
+      scale: clamp(c.scale * factor, minScale(mode, f), mode === "globe" ? 700000 : 24000),
     };
     if (mode === "map") {
       to.lon = wrap(c.lon + (x - f.x) * (1 / longitudeScale(c) - 1 / longitudeScale(to)));
       to.lat = clamp(c.lat - (y - f.y) * (1 / c.scale - 1 / to.scale), -85, 85);
     }
-    this.moveTo(to, animate ? 190 : 0);
+    this.moveTo(mode === "globe" ? globeZoom(c, to.scale, x - f.x, y - f.y) : to, animate ? 190 : 0);
   }
 
   zoom(factor: number) {
@@ -198,7 +224,9 @@ export class Controller {
     const c = this.camera;
     const globe = this.selection.mode === "globe";
     const sy = globe ? c.scale * rad : c.scale;
-    const sx = globe ? sy * Math.max(0.45, Math.cos(c.lat * rad)) : longitudeScale(c);
+    const sx = globe
+      ? sy * Math.max(c.scale > 1800 ? 0.02 : 0.45, Math.cos(c.lat * rad))
+      : longitudeScale(c);
     this.moveTo({ ...c, lon: wrap(c.lon - dx / sx), lat: clamp(c.lat + dy / sy, -89, 89) }, 0);
   }
 
@@ -220,6 +248,7 @@ export class Controller {
     if (this.origin && event.type === "pointerup") {
       const country = this.renderer.pick(event.offsetX, event.offsetY);
       if (country) this.choose(country);
+      else if (this.selection.quiz) this.missed();
     }
     this.origin = undefined;
     this.refresh();
@@ -235,7 +264,11 @@ export class Controller {
     if (steps[event.key]) this.pan(...steps[event.key]);
     else if (["+", "=", "-"].includes(event.key)) this.zoom(event.key === "-" ? 0.7 : 1.45);
     else if (event.key === "Home") this.reset();
-    else return;
+    else if (event.key === "Enter") {
+      const country = this.renderer.pick(this.frame.x, this.frame.y);
+      if (country) this.choose(country);
+      else if (this.selection.quiz) this.missed();
+    } else return;
     event.preventDefault();
   };
 }

@@ -75,6 +75,7 @@ export function labels(
   active?: Country,
   globeRadius?: number,
   lateral = false,
+  satellite = false,
 ) {
   const boxes: LabelArea[] = [];
   const used = new Set<string>();
@@ -121,7 +122,7 @@ export function labels(
   ctx.textBaseline = "middle";
   ctx.textAlign = "center";
   ctx.lineJoin = "round";
-  const font = '"Pretendard Variable", "Apple SD Gothic Neo", sans-serif';
+  const font = '"Atlas Sans KR", "Apple SD Gothic Neo", sans-serif';
   function write(
     box: LabelArea,
     text: string,
@@ -134,9 +135,9 @@ export function labels(
   ) {
     ctx.font = weight + " " + size + "px " + font;
     ctx.letterSpacing = spacing + "px";
-    ctx.strokeStyle = outline;
+    ctx.strokeStyle = satellite ? "rgba(15,34,49,.82)" : outline;
     ctx.lineWidth = lineWidth;
-    ctx.fillStyle = color;
+    ctx.fillStyle = satellite ? (color === "#407d98" ? "#c9eaff" : "white") : color;
     const x = box.x + spacing / 2;
     if (lineWidth) ctx.strokeText(text, x, box.y);
     ctx.fillText(text, x, box.y);

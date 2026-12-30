@@ -1,48 +1,125 @@
-import { clamp, longitudeScale, rad, type Camera, type Frame } from "./camera";
+import { clamp, longitudeScale, rad, type Camera, type Frame, type Mode } from "./camera";
+import { globeGPU } from "./globe";
+import { tilePlan, visibleExtent, type Layer } from "./tiles";
+import { TileCache, loadImage, type Texture, type Patch } from "./texture";
 
 type Context = CanvasRenderingContext2D;
+const base = import.meta.env.BASE_URL + "terrain/";
 
-function canvas(width: number, height: number) {
-  const surface = document.createElement("canvas");
-  surface.width = width;
-  surface.height = height;
-  return surface.getContext("2d")!;
-}
-
-// Low resolution worldwide texture plus local high resolution tiles on demand.
 export class Terrain {
-  private world: HTMLImageElement;
-  private tiles = new Map<string, HTMLImageElement>();
-  private pixels?: Uint32Array;
-  private globeSurface = canvas(1, 1);
-  private repaint: () => void;
+  private local = new Map<string, Texture | null>();
+  private tiles: TileCache;
+  private gpu?: ReturnType<typeof globeGPU>;
+  private planet: HTMLCanvasElement;
+  private surface?: Context;
+  private frame?: ImageData;
+  private update: () => void;
+  private abort = new AbortController();
+  private regionalFailed = false;
 
-  constructor(repaint: () => void) {
-    this.repaint = repaint;
-    this.world = this.load("world");
+  constructor(planet: HTMLCanvasElement, update: () => void) {
+    this.planet = planet;
+    this.update = update;
+    planet.addEventListener("webglcontextlost", this.lost);
+    planet.addEventListener("webglcontextrestored", this.restored);
+    this.tiles = new TileCache(update, (t) => this.gpu?.release(t));
+    window.addEventListener("online", this.reconnect);
+    this.asset("preview");
+  }
+  private reconnect = () => {
+    for (const [key, value] of this.local) {
+      if (
+        !value ||
+        (["blue", "blue-small", "world"].includes(key) && value.image.naturalWidth < 4096)
+      ) {
+        if (value) this.gpu?.release(value);
+        this.local.delete(key);
+      }
+    }
+    this.regionalFailed = false;
+    this.tiles.online();
+  };
+  private lost = (e: Event) => {
+    e.preventDefault();
+    this.update();
+  };
+  private restored = () => {
+    this.gpu = undefined;
+    this.update();
+  };
+  dispose() {
+    window.removeEventListener("online", this.reconnect);
+    this.abort.abort();
+    this.planet.removeEventListener("webglcontextlost", this.lost);
+    this.planet.removeEventListener("webglcontextrestored", this.restored);
+    this.gpu?.dispose();
+    this.tiles.dispose();
+  }
+  private asset(key: string) {
+    if (!this.local.has(key)) {
+      this.local.set(key, null);
+      loadImage(base + key + ".webp", this.abort.signal)
+        .then((t) => {
+          if (this.abort.signal.aborted) return;
+          this.local.set(key, t);
+          this.update();
+        })
+        .catch(() => {
+          if (key === "east-asia") {
+            this.regionalFailed = true;
+            this.update();
+          }
+        });
+    }
+    return this.local.get(key);
   }
 
-  private load(name: string) {
-    const image = new Image();
-    image.decoding = "async";
-    image.onload = this.repaint;
-    image.src = import.meta.env.BASE_URL + "terrain/" + name + ".webp";
-    return image;
+  private patches(c: Camera, f: Frame, mode: Mode, layer: Layer, moving: boolean) {
+    const extent = visibleExtent(c, f, mode);
+    const ppd = c.scale * (mode === "globe" ? rad : 1);
+    const density = ppd * Math.min(2, devicePixelRatio);
+    const need = extent && density >= (mode === "map" ? 14 : 23);
+    const list = need ? tilePlan(extent, density, layer) : [];
+    return this.tiles.visible(list, layer, moving);
   }
 
-  drawMap(ctx: Context, f: Frame, c: Camera, moving: boolean) {
+  drawMap(ctx: Context, f: Frame, c: Camera, moving: boolean, layer: Layer) {
+    if (!this.planet.hidden) this.planet.hidden = true;
     const dx = longitudeScale(c),
       dy = c.scale;
     const x0 = f.x - dx * (180 + c.lon),
       y0 = f.y - dy * (90 - c.lat);
-    ctx.fillStyle = "#c3e1ea";
+    const satellite = layer === "satellite";
+    const world = (satellite ? this.asset("blue-small") : null) ?? this.asset("preview");
+    ctx.fillStyle = satellite ? "#0f294e" : "#c3e1ea";
     ctx.fillRect(0, 0, f.width, f.height);
-    if (!this.world.naturalWidth) return;
+    // The Korean landing view fits inside a single full-resolution Natural
+    // Earth raster. Avoid a burst of 50+ third-party requests on startup.
+    const regional =
+      !satellite &&
+      !this.regionalFailed &&
+      dy >= 12 &&
+      dy <= 55 &&
+      dy * Math.min(devicePixelRatio, 2, Math.max(1, 900 / f.width)) <= 65 &&
+      c.lon - (f.x - f.width + f.availableWidth) / dx >= 87 &&
+      c.lon + (f.width - f.x) / dx <= 155 &&
+      c.lat + f.y / dy <= 50 &&
+      c.lat - (f.availableHeight - f.y) / dy >= 22;
+    const home =
+      regional || (!satellite && moving && this.local.has("east-asia"))
+        ? this.asset("east-asia")
+        : null;
+    const patches = regional
+      ? this.tiles.visible([], layer, moving)
+      : this.patches(c, f, "map", layer, moving);
+    // Retain the locally packaged relief on networks where the tile service fails.
+    const offline = !regional && !satellite && this.tiles.offline && navigator.onLine;
     for (const copy of [-1, 0, 1]) {
       const left = x0 + copy * 360 * dx;
       if (left >= f.width || left + 360 * dx <= 0) continue;
-      ctx.drawImage(this.world, left, y0, 360 * dx, 180 * dy);
-      if (c.scale < 10) continue;
+      if (world) ctx.drawImage(world.image, left, y0, 360 * dx, 180 * dy);
+      if (home) ctx.drawImage(home.image, left + 267 * dx, y0 + 40 * dy, 68 * dx, 28 * dy);
+      if (!offline || dy < 12 || moving) continue;
       for (let row = 0; row < 4; row++) {
         const y = y0 + row * 45 * dy;
         if (y >= f.height || y + 45 * dy <= 0) continue;
@@ -50,81 +127,132 @@ export class Terrain {
           const x = left + col * 45 * dx;
           if (x >= f.width || x + 45 * dx <= 0) continue;
           const key = col + "-" + row;
-          if (!moving && !this.tiles.has(key)) {
-            if (this.tiles.size >= 12) this.tiles.delete(this.tiles.keys().next().value!);
-            this.tiles.set(key, this.load(key));
+          if (this.local.size > 12 && !this.local.has(key)) {
+            const old = [...this.local.keys()].find((k) => /^\d-\d$/.test(k));
+            if (old) this.local.delete(old);
           }
-          const tile = this.tiles.get(key);
-          if (tile?.naturalWidth) ctx.drawImage(tile, x, y, 45 * dx + 0.25, 45 * dy + 0.25);
+          const tile = this.asset(key);
+          if (tile) ctx.drawImage(tile.image, x, y, 45 * dx + 0.25, 45 * dy + 0.25);
         }
       }
     }
-    ctx.fillStyle = "rgba(243,252,248,0.48)";
+    const pixelRatio = ctx.getTransform().a;
+    const snap = (coord: number) => Math.round(coord * pixelRatio) / pixelRatio;
+    for (const { tile, texture } of patches) {
+      const x = snap(f.x + (tile.west - c.lon) * dx),
+        y = snap(f.y - (tile.north - c.lat) * dy);
+      const right = snap(f.x + (tile.west + tile.span - c.lon) * dx),
+        bottom = snap(f.y - (tile.north - tile.span - c.lat) * dy);
+      ctx.drawImage(texture.image, x, y, right - x, bottom - y);
+    }
+    ctx.fillStyle = satellite
+      ? "rgba(11,38,58,.08)"
+      : home && patches.length === 0
+        ? "rgba(240,250,249,.29)"
+        : "rgba(240,250,249,.40)";
     ctx.fillRect(0, 0, f.width, f.height);
   }
 
-  // Inverse orthographic sampling. For each visible point on the unit sphere
-  // rotate its normal into Earth coordinates to look up longitude and latitude.
-  drawGlobe(ctx: Context, f: Frame, c: Camera, moving: boolean) {
-    const { x, y, width, height } = f;
-    const radius = c.scale;
-    ctx.save();
-    ctx.fillStyle = "#a7d6e1";
-    ctx.shadowBlur = 28;
-    ctx.shadowColor = "#76ccf588";
-    ctx.beginPath();
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.clip();
-    ctx.shadowBlur = 0;
-    if (this.world.naturalWidth) {
-      const { naturalWidth: w, naturalHeight: h } = this.world;
-      if (!this.pixels) {
-        const raster = canvas(w, h);
-        raster.drawImage(this.world, 0, 0);
-        this.pixels = new Uint32Array(raster.getImageData(0, 0, w, h).data.buffer);
-      }
-      const left = Math.max(0, x - radius);
-      const top = Math.max(0, y - radius);
-      const sw = Math.min(width, x + radius) - left;
-      const sh = Math.min(height, y + radius) - top;
-      const quality = Math.min(
-        window.devicePixelRatio,
-        1.6,
-        Math.sqrt((moving ? 130000 : 1600000) / (sw * sh)),
-      );
-      const cols = Math.ceil(sw * quality),
-        rows = Math.ceil(sh * quality);
-      const output = this.globeSurface;
-      if (output.canvas.width !== cols || output.canvas.height !== rows) {
-        output.canvas.width = cols;
-        output.canvas.height = rows;
-      }
-      const frame = output.createImageData(cols, rows);
-      const samples = new Uint32Array(frame.data.buffer);
-      const cosine = Math.cos(c.lat * rad),
-        sine = Math.sin(c.lat * rad);
-      const offset = w * (1.5 + c.lon / 360);
-      for (let j = 0; j < rows; j++) {
-        const north = (y - top - ((j + 0.5) * sh) / rows) / radius;
-        const limit = 1 - north * north;
-        for (let i = 0; i < cols; i++) {
-          const east = (left - x + ((i + 0.5) * sw) / cols) / radius;
-          const dot = limit - east * east;
-          if (dot < 0) continue;
-          const front = Math.sqrt(dot);
-          const lng = Math.atan2(east, front * cosine - north * sine);
-          const lat = Math.asin(clamp(front * sine + north * cosine, -1, 1));
-          const u = Math.floor(offset + (lng * w) / (Math.PI * 2)) % w;
-          const v = Math.min(h - 1, Math.floor(h * (0.5 - lat / Math.PI)));
-          samples[j * cols + i] = this.pixels[v * w + u];
-        }
-      }
-      output.putImageData(frame, 0, 0);
-      ctx.drawImage(output.canvas, left, top, sw, sh);
-      ctx.fillStyle = "rgba(233,252,250,.21)";
-      ctx.fillRect(0, 0, width, height);
+  drawGlobe(ctx: Context, f: Frame, c: Camera, moving: boolean, layer: Layer, grid: boolean) {
+    if (this.gpu === undefined) this.gpu = globeGPU(this.planet);
+    const ratio = ctx.getTransform().a;
+    const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+    const large =
+      this.gpu &&
+      this.gpu.limit >= 8192 &&
+      f.width > 850 &&
+      c.scale * ratio >= 500 &&
+      (memory === undefined || memory >= 6);
+    const key = layer === "terrain" ? "world" : large ? "blue" : "blue-small";
+    const current =
+      this.asset(key) ??
+      (layer === "satellite" ? this.local.get("blue-small") : null) ??
+      this.asset("preview");
+    const detail = this.patches(c, f, "globe", layer, moving);
+    if (!current) return false;
+    if (this.gpu?.draw(c, f, ratio, current, detail, moving, grid)) {
+      if (this.planet.hidden) this.planet.hidden = false;
+      return true;
     }
-    ctx.restore();
+    this.planet.hidden = true;
+    this.softwareGlobe(ctx, f, c, moving, current, detail);
+    return false;
+  }
+  hide() {
+    this.planet.hidden = true;
+    this.tiles.visible([], "terrain", false);
+  }
+
+  // Browsers without WebGL still get the same visible tile set, reprojected
+  // in software. Pixel buffers are created only for this fallback.
+  private pixels(t: Texture) {
+    if (!t.pixels) {
+      const { naturalWidth: w, naturalHeight: h } = t.image;
+      const raster = document.createElement("canvas");
+      raster.width = w;
+      raster.height = h;
+      const ctx = raster.getContext("2d", { willReadFrequently: true })!;
+      ctx.drawImage(t.image, 0, 0);
+      t.pixels = new Uint32Array(ctx.getImageData(0, 0, w, h).data.buffer);
+    }
+    return t.pixels;
+  }
+  private softwareGlobe(
+    ctx: Context,
+    f: Frame,
+    c: Camera,
+    moving: boolean,
+    base: Texture,
+    detail: Patch[],
+  ) {
+    const radius = c.scale,
+      { x, y, width, height } = f;
+    const left = Math.max(0, x - radius),
+      top = Math.max(0, y - radius);
+    const sw = Math.min(width, x + radius) - left,
+      sh = Math.min(height, y + radius) - top;
+    const quality = Math.min(devicePixelRatio, 2, Math.sqrt((moving ? 170000 : 3000000) / (sw * sh)));
+    const cols = Math.ceil(sw * quality),
+      rows = Math.ceil(sh * quality);
+    this.surface ??= document.createElement("canvas").getContext("2d")!;
+    const output = this.surface;
+    if (output.canvas.width !== cols || output.canvas.height !== rows) {
+      output.canvas.width = cols;
+      output.canvas.height = rows;
+    }
+    if (!this.frame || this.frame.width !== cols || this.frame.height !== rows)
+      this.frame = output.createImageData(cols, rows);
+    const frame = this.frame;
+    frame.data.fill(0);
+    const samples = new Uint32Array(frame.data.buffer),
+      data = this.pixels(base);
+    const w = base.image.naturalWidth,
+      h = base.image.naturalHeight;
+    const grid = new Map<number, Uint32Array>();
+    const level = detail.at(-1)?.tile.z;
+    const n = level ? 2 ** level : 0;
+    for (const { tile, texture } of detail)
+      if (tile.z === level) grid.set(tile.row * 2 * n + tile.col, this.pixels(texture));
+    const cosine = Math.cos(c.lat * rad),
+      sine = Math.sin(c.lat * rad),
+      offset = 1.5 + c.lon / 360;
+    for (let j = 0; j < rows; j++) {
+      const north = (y - top - ((j + 0.5) * sh) / rows) / radius;
+      const limit = 1 - north * north;
+      for (let i = 0; i < cols; i++) {
+        const east = (left - x + ((i + 0.5) * sw) / cols) / radius;
+        const dot = limit - east * east;
+        if (dot < 0) continue;
+        const front = Math.sqrt(dot);
+        const u = (offset + Math.atan2(east, front * cosine - north * sine) / (Math.PI * 2)) % 1;
+        const v = 0.5 - Math.asin(clamp(front * sine + north * cosine, -1, 1)) / Math.PI;
+        const t = n ? grid.get(Math.floor(v * n) * 2 * n + Math.floor(u * n * 2)) : undefined;
+        samples[j * cols + i] = t
+          ? t[(Math.floor(v * n * 256) % 256) * 256 + (Math.floor(u * n * 512) % 256)]
+          : data[Math.min(h - 1, Math.floor(v * h)) * w + Math.floor(u * w)];
+      }
+    }
+    output.putImageData(frame, 0, 0);
+    ctx.drawImage(output.canvas, left, top, sw, sh);
   }
 }

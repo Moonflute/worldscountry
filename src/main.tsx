@@ -1,14 +1,18 @@
 import { createRoot } from "react-dom/client";
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import type { Country } from "./data/catalog";
 import { loadAtlas, type AtlasData } from "./data/load";
 import { Header } from "./components/Header";
 import { MapView } from "./components/MapView";
 import { CountryPanel } from "./components/CountryPanel";
 import { Sources } from "./components/Sources";
-import "@fontsource-variable/pretendard";
 import "@fontsource-variable/manrope";
 import "./style.css";
+import "./quiz/quiz.css";
+import { Trophy, X } from "lucide-react";
+import { type Round, type Mode, type Question, answer, newRound, advance } from "./quiz/game";
+
+const Quiz = lazy(() => import("./quiz/Quiz").then((module) => ({ default: module.Quiz })));
 
 const storageKey = "world-atlas:saved:v1";
 function savedCountries() {
@@ -29,6 +33,31 @@ function App({ atlas }: { atlas: AtlasData }) {
   };
   const [country, setCountry] = useState(route);
   const [focusId, setFocusId] = useState(0);
+  const [quiz, setQuiz] = useState(location.hash === "#quiz");
+  const [round, setRound] = useState<Round>();
+  const activeQuestion = round?.questions[round.index];
+  const mapQuiz = quiz && activeQuestion?.kind === "map";
+  const answered = !!(round && round.answers[round.index]);
+  const openQuiz = () => {
+    history.pushState(null, "", "#quiz");
+    setQuiz(true);
+    setRound(undefined);
+  };
+  const exit = () => {
+    history.replaceState(null, "", "#" + (country?.code ?? "world"));
+    setQuiz(false);
+    setRound(undefined);
+    setFocusId((id) => id + 1);
+  };
+  const start = (mode: Mode, retry?: Question[]) => {
+    setRound(newRound(catalog.countries, mode, retry));
+  };
+  const pick = useCallback((choice: Country | null) => {
+    setRound((r) => (r ? answer(r, choice) : r));
+  }, []);
+  const next = () => {
+    setRound((r) => (r ? advance(r) : r));
+  };
   const [saved, setSaved] = useState(savedCountries);
   const [sources, setSources] = useState(false);
   const [temporary, setTemporary] = useState(false);
@@ -42,7 +71,9 @@ function App({ atlas }: { atlas: AtlasData }) {
 
   useEffect(() => {
     const pop = () => {
-      setCountry(route());
+      setQuiz(location.hash === "#quiz");
+      setRound(undefined);
+      if (location.hash !== "#quiz") setCountry(route());
       setFocusId((id) => id + 1);
     };
     window.addEventListener("hashchange", pop);
@@ -50,8 +81,8 @@ function App({ atlas }: { atlas: AtlasData }) {
   }, [catalog]);
 
   useEffect(() => {
-    document.title = (country ? country.name : "세계 지도") + " · World Atlas";
-  }, [country]);
+    document.title = (quiz ? "세계 퀴즈" : country ? country.name : "세계 지도") + " · World Atlas";
+  }, [country, quiz]);
 
   function toggle() {
     if (!country) return;
@@ -68,15 +99,45 @@ function App({ atlas }: { atlas: AtlasData }) {
   const showSources = () => setSources(true);
   return (
     <>
-      <Header
-        choose={choose}
-        catalog={catalog}
-        current={country}
-        saved={saved.flatMap((id) => catalog.byCode.get(id) ?? [])}
-      />
-      <main>
-        <MapView {...{ country, atlas, choose, clear, focusId, showSources }} />
-        {country && (
+      {quiz ? (
+        <header className="playing-header">
+          <div>
+            <Trophy size={21} />
+            세계 퀴즈
+          </div>
+          {round && (
+            <span>
+              맞힌 문제 <b>{round.answers.filter((a) => a.correct).length}</b>
+            </span>
+          )}
+          <button onClick={exit}>
+            <X size={18} />
+            나가기
+          </button>
+        </header>
+      ) : (
+        <Header
+          openQuiz={openQuiz}
+          choose={choose}
+          catalog={catalog}
+          current={country}
+          saved={saved.flatMap((id) => catalog.byCode.get(id) ?? [])}
+        />
+      )}
+      <main className={mapQuiz ? "map-quiz" : ""}>
+        <MapView
+          {...{ atlas, clear, focusId, showSources }}
+          country={quiz ? (mapQuiz && answered ? activeQuestion.target : undefined) : country}
+          quiz={mapQuiz}
+          locked={quiz && (!mapQuiz || answered)}
+          choose={mapQuiz ? pick : choose}
+        />
+        {quiz && (
+          <Suspense fallback={null}>
+            <Quiz {...{ round, pick, start, next, exit }} />
+          </Suspense>
+        )}
+        {!quiz && country && (
           <CountryPanel
             key={country.code}
             country={country}
@@ -93,7 +154,7 @@ function App({ atlas }: { atlas: AtlasData }) {
             브라우저 설정으로 이 탭에서만 저장됩니다. ×
           </button>
         )}
-        {sources && <Sources country={country} close={() => setSources(false)} />}
+        {sources && <Sources country={quiz ? undefined : country} close={() => setSources(false)} />}
       </main>
     </>
   );
@@ -114,3 +175,11 @@ loadAtlas()
       </div>,
     );
   });
+
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {
+      // Continue online if browser policy or storage blocks installation.
+    });
+  });
+}
