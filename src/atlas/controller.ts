@@ -1,0 +1,241 @@
+import type { Coordinates, Country } from "../data/catalog";
+import type { AtlasData } from "../data/load";
+import {
+  clamp,
+  frame,
+  longitudeScale,
+  minScale,
+  rad,
+  viewFor,
+  wrap,
+  type Camera,
+  type Frame,
+  type Mode,
+} from "./camera";
+import { Renderer, type MapPreferences } from "./renderer";
+
+export const defaults: MapPreferences = { terrain: true, names: true, grid: true };
+export type Selection = { country?: Country; mode: Mode; prefs: MapPreferences };
+type Pointer = { x: number; y: number };
+
+function gesture(pointers: Map<number, Pointer>) {
+  const [p, q] = pointers.values();
+  if (!q) return { ...p, distance: 0 };
+  return { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, distance: Math.hypot(p.x - q.x, p.y - q.y) };
+}
+
+export class Controller {
+  private renderer: Renderer;
+  private canvas: HTMLCanvasElement;
+  private camera: Camera;
+  private frame: Frame;
+  private selection: Selection;
+  private marker: HTMLElement;
+  private scaleBar: HTMLElement;
+  private choose: (country: Country) => void;
+  private pointers = new Map<number, Pointer>();
+  private origin?: Pointer;
+  private animation?: { from: Camera; to: Camera; time: number; duration: number };
+  private observer: ResizeObserver;
+  private queued = 0;
+  private settling = 0;
+  private stopped = false;
+
+  constructor(
+    canvas: HTMLCanvasElement,
+    marker: HTMLElement,
+    scaleBar: HTMLElement,
+    atlas: AtlasData,
+    selection: Selection,
+    choose: (c: Country) => void,
+  ) {
+    this.canvas = canvas;
+    this.choose = choose;
+    this.marker = marker;
+    this.scaleBar = scaleBar;
+    this.selection = selection;
+    this.renderer = new Renderer(canvas, atlas, this.refresh);
+    this.frame = this.measure();
+    this.camera = viewFor(selection.mode, this.frame, selection.country);
+    this.observer = new ResizeObserver(() => {
+      const next = this.measure();
+      if (next.width === this.frame.width && next.height === this.frame.height) return;
+      this.frame = next;
+      this.reset(false);
+    });
+    this.observer.observe(canvas);
+    canvas.addEventListener("wheel", this.wheel, { passive: false });
+    canvas.addEventListener("pointerdown", this.down);
+    canvas.addEventListener("pointermove", this.drag);
+    canvas.addEventListener("pointerup", this.up);
+    canvas.addEventListener("pointercancel", this.up);
+    canvas.addEventListener("keydown", this.key);
+    this.refresh();
+    document.fonts.ready.then(this.refresh);
+  }
+
+  dispose() {
+    this.stopped = true;
+    this.observer.disconnect();
+    cancelAnimationFrame(this.queued);
+    window.clearTimeout(this.settling);
+    this.canvas.removeEventListener("wheel", this.wheel);
+    this.canvas.removeEventListener("pointerdown", this.down);
+    this.canvas.removeEventListener("pointermove", this.drag);
+    this.canvas.removeEventListener("pointerup", this.up);
+    this.canvas.removeEventListener("pointercancel", this.up);
+    this.canvas.removeEventListener("keydown", this.key);
+  }
+
+  private measure() {
+    return frame(this.canvas.clientWidth, this.canvas.clientHeight, !!this.selection.country);
+  }
+
+  update(selection: Selection, refocus: boolean) {
+    const changedMode = this.selection.mode !== selection.mode;
+    this.selection = selection;
+    this.frame = this.measure();
+    if (changedMode || refocus) this.reset(!changedMode);
+    else this.refresh();
+  }
+
+  reset(animate = true) {
+    const { mode, country } = this.selection;
+    const to = viewFor(mode, this.frame, country);
+    this.moveTo(to, animate ? 600 : 0);
+  }
+
+  private moveTo(to: Camera, duration: number) {
+    if (duration && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      this.animation = { from: this.camera, to, time: performance.now(), duration };
+    } else {
+      this.animation = undefined;
+      this.camera = to;
+    }
+    this.refresh();
+  }
+
+  private refresh = () => {
+    if (!this.stopped && !this.queued) this.queued = requestAnimationFrame(this.draw);
+  };
+
+  private draw = (time: number) => {
+    this.queued = 0;
+    if (this.animation) {
+      const { from, to, time: start, duration } = this.animation;
+      const t = clamp((time - start) / duration, 0, 1);
+      const u = t * t * (3 - 2 * t);
+      this.camera = {
+        lon: wrap(from.lon + wrap(to.lon - from.lon) * u),
+        lat: from.lat + (to.lat - from.lat) * u,
+        scale: from.scale * Math.pow(to.scale / from.scale, u),
+      };
+      if (t >= 1) this.animation = undefined;
+      else this.refresh();
+    }
+    const { country, mode, prefs } = this.selection;
+    const moving = !!(this.animation || this.pointers.size || this.settling);
+    const p = this.renderer.draw(mode, this.camera, this.frame, prefs, country, moving);
+    this.marker.hidden = !p;
+    if (p) {
+      this.marker.style.transform = "translate(" + p[0] + "px," + p[1] + "px) translate(-50%, -100%)";
+      this.marker.classList.toggle("lateral", this.renderer.lateral);
+    }
+    const kmPerPx =
+      mode === "map"
+        ? (111.195 * Math.cos(this.camera.lat * rad)) / longitudeScale(this.camera)
+        : 6371 / this.camera.scale;
+    const target = 90 * kmPerPx;
+    const power = 10 ** Math.floor(Math.log10(target));
+    const km = (target >= 5 * power ? 5 : target >= 2 * power ? 2 : 1) * power;
+    this.scaleBar.style.width = Math.round(km / kmPerPx) + "px";
+    this.scaleBar.textContent = km >= 1 ? km + " km" : Math.round(km * 1000) + " m";
+  };
+
+  private zoomAt(factor: number, x: number, y: number, animate = false) {
+    const { mode } = this.selection;
+    const f = this.frame;
+    const c = animate && this.animation?.duration === 190 ? this.animation.to : this.camera;
+    const to = {
+      ...c,
+      scale: clamp(
+        c.scale * factor,
+        minScale(mode, f),
+        mode === "globe" ? Math.max(2600, f.height * 3) : 24000,
+      ),
+    };
+    if (mode === "map") {
+      to.lon = wrap(c.lon + (x - f.x) * (1 / longitudeScale(c) - 1 / longitudeScale(to)));
+      to.lat = clamp(c.lat - (y - f.y) * (1 / c.scale - 1 / to.scale), -85, 85);
+    }
+    this.moveTo(to, animate ? 190 : 0);
+  }
+
+  zoom(factor: number) {
+    this.zoomAt(factor, this.frame.x, this.frame.y, true);
+  }
+
+  private wheel = (event: WheelEvent) => {
+    event.preventDefault();
+    const delta = event.deltaY * (event.deltaMode === 1 ? 16 : 1);
+    this.zoomAt(Math.exp(-clamp(delta, -300, 300) * 0.0025), event.offsetX, event.offsetY);
+    clearTimeout(this.settling);
+    this.settling = window.setTimeout(() => {
+      this.settling = 0;
+      this.refresh();
+    }, 100);
+  };
+
+  private down = (event: PointerEvent) => {
+    if (event.button !== 0) return;
+    this.canvas.setPointerCapture(event.pointerId);
+    const p = { x: event.offsetX, y: event.offsetY };
+    this.pointers.set(event.pointerId, p);
+    this.origin = this.pointers.size === 1 ? p : undefined;
+  };
+
+  private pan(dx: number, dy: number) {
+    const c = this.camera;
+    const globe = this.selection.mode === "globe";
+    const sy = globe ? c.scale * rad : c.scale;
+    const sx = globe ? sy * Math.max(0.45, Math.cos(c.lat * rad)) : longitudeScale(c);
+    this.moveTo({ ...c, lon: wrap(c.lon - dx / sx), lat: clamp(c.lat + dy / sy, -89, 89) }, 0);
+  }
+
+  private drag = (event: PointerEvent) => {
+    if (!this.pointers.has(event.pointerId)) return;
+    const before = gesture(this.pointers);
+    const p = { x: event.offsetX, y: event.offsetY };
+    if (this.origin && Math.hypot(p.x - this.origin.x, p.y - this.origin.y) < 5) return;
+    this.origin = undefined;
+    this.pointers.set(event.pointerId, p);
+    const after = gesture(this.pointers);
+    if (before.distance && after.distance)
+      this.zoomAt(after.distance / before.distance, after.x, after.y);
+    this.pan(after.x - before.x, after.y - before.y);
+  };
+
+  private up = (event: PointerEvent) => {
+    if (!this.pointers.delete(event.pointerId)) return;
+    if (this.origin && event.type === "pointerup") {
+      const country = this.renderer.pick(event.offsetX, event.offsetY);
+      if (country) this.choose(country);
+    }
+    this.origin = undefined;
+    this.refresh();
+  };
+
+  private key = (event: KeyboardEvent) => {
+    const steps: Record<string, Coordinates> = {
+      ArrowUp: [0, 55],
+      ArrowDown: [0, -55],
+      ArrowLeft: [55, 0],
+      ArrowRight: [-55, 0],
+    };
+    if (steps[event.key]) this.pan(...steps[event.key]);
+    else if (["+", "=", "-"].includes(event.key)) this.zoom(event.key === "-" ? 0.7 : 1.45);
+    else if (event.key === "Home") this.reset();
+    else return;
+    event.preventDefault();
+  };
+}
