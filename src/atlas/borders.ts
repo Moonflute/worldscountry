@@ -95,6 +95,13 @@ export class Borders {
         this.overview.set(String(g.id), shapeOf(atlas.overview, g));
     this.displayed = this.base;
   }
+  // The year and names can change without changing any arcs. Picking
+  // must nevertheless return the new historical record for each ID.
+  reuse(atlas: AtlasData) {
+    if (atlas.borders !== this.atlas.borders || atlas.overview !== this.atlas.overview) return false;
+    this.atlas = atlas;
+    return true;
+  }
   dispose() {
     this.requests.forEach((r) => r.abort());
   }

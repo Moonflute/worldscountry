@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { Globe2, MapPin } from "lucide-react";
+import { Globe2, MapPin, History, ChevronRight } from "lucide-react";
 import { Facts, tabs, type Tab } from "./Facts";
 import { Connections } from "./Connections";
 import { Entry, Links } from "./Entry";
@@ -22,6 +22,7 @@ interface PanelProps {
   toggle: () => void;
   showSources: () => void;
   showRanks: boolean;
+  showPast: () => void;
   changeRanks: (checked: boolean) => void;
 }
 function Figures({
@@ -93,6 +94,7 @@ export function CountryPanel({
   showSources,
   showRanks,
   changeRanks,
+  showPast,
   ...rest
 }: PanelProps) {
   const [tab, setTab] = useState<Tab>(tabs[0]);
@@ -131,6 +133,12 @@ export function CountryPanel({
       </div>
       <div className="chapter" key={tab}>
         {tab === "기본 정보" && <p className="intro">{c.profile}</p>}
+        {tab === "기본 정보" && (
+          <button className="show-past" onClick={showPast} aria-haspopup="dialog">
+            <History size={17} />이 지역의 옛 나라 보기
+            <ChevronRight size={16} />
+          </button>
+        )}
         {tab === "경제·사회" && <Trends country={c} defaultMetric="income" />}
         <Facts country={c} tab={tab} sources={showSources} />
         {tab === "지정학 정보" && orgs.length > 0 && (

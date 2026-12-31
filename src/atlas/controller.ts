@@ -47,6 +47,7 @@ export class Controller {
   private origin?: Pointer;
   private offset = { x: 0, y: 0 };
   private onMarker = false;
+  private onSite?: HTMLButtonElement;
   private animation?: { from: Camera; to: Camera; time: number; duration: number };
   private observer: ResizeObserver;
   private queued = 0;
@@ -71,7 +72,10 @@ export class Controller {
     this.selection = selection;
     this.renderer = new Renderer(canvas, planet, atlas, this.refresh);
     this.frame = this.measure();
-    this.camera = viewFor(selection.mode, this.frame, selection.country);
+    this.camera =
+      selection.region && !selection.country
+        ? viewForRegion(selection.mode, this.frame, selection.region)
+        : viewFor(selection.mode, this.frame, selection.country);
     this.observer = new ResizeObserver(() => {
       const next = this.measure();
       if (next.width === this.frame.width && next.height === this.frame.height) return;
@@ -100,6 +104,7 @@ export class Controller {
   dispose() {
     this.stopped = true;
     this.observer.disconnect();
+    this.clearSites();
     this.renderer.dispose();
     cancelAnimationFrame(this.queued);
     window.clearTimeout(this.settling);
@@ -116,13 +121,33 @@ export class Controller {
 
   // Reserve the actual space occupied by the current layout, including the
   // legend. Avoid querying layout during drag, rotation or zoom frames.
+  private clearSites() {
+    for (const { node } of this.renderer.pins) {
+      node.removeEventListener("pointerdown", this.down);
+      node.removeEventListener("wheel", this.wheel);
+    }
+    this.renderer.pins = [];
+  }
+
   private measureControls() {
+    this.clearSites();
+    if (this.selection.prefs.reader) {
+      for (const node of this.canvas.parentElement!.querySelectorAll<HTMLButtonElement>(".war-site")) {
+        node.addEventListener("pointerdown", this.down);
+        node.addEventListener("wheel", this.wheel, { passive: false });
+        this.renderer.pins.push({
+          node,
+          point: [Number(node.dataset.lon), Number(node.dataset.lat)],
+          width: (node.textContent?.length ?? 0) * 12 + 18,
+        });
+      }
+    }
     const boxes = this.renderer.controls;
     boxes.length = 0;
-    if (!this.selection.prefs.names) return;
+    if (!this.selection.prefs.names && !this.renderer.pins.length) return;
     const origin = this.canvas.getBoundingClientRect();
     const controls = this.canvas.parentElement!.querySelectorAll(
-      ".north,.modes,.period-tag,.thematic label,.map-key,.map-info,.controls,.settings-menu",
+      ".north,.modes,.period-tag,.war-control,.thematic label,.map-key,.map-info,.controls,.settings-menu",
     );
     for (const el of controls) {
       const rect = el.getBoundingClientRect();
@@ -140,7 +165,15 @@ export class Controller {
     return frame(this.canvas.clientWidth, this.canvas.clientHeight, false);
   }
 
-  update(selection: Selection, refocus: boolean) {
+  update(atlas: AtlasData, selection: Selection, refocus: boolean) {
+    const switched = this.renderer.setAtlas(atlas, this.refresh);
+    // Preserve a manually panned overview or close-up between calendar years.
+    // The relief, GPU textures and projection live as long as the map canvas.
+    const keepCamera =
+      switched &&
+      atlas.year &&
+      (this.selection.country?.code === selection.country?.code ||
+        this.selection.country?.name === selection.country?.name);
     const changedCountry = this.selection.country !== selection.country;
     const changedMode =
       this.selection.mode !== selection.mode ||
@@ -150,7 +183,8 @@ export class Controller {
       this.selection.region !== selection.region;
     this.selection = selection;
     this.frame = this.measure();
-    if (changedCountry || changedMode || refocus) this.reset(!changedMode);
+    if (changedMode || (!keepCamera && (changedCountry || refocus)))
+      this.reset(!changedMode && !switched);
     else this.refresh();
   }
 
@@ -252,7 +286,7 @@ export class Controller {
     event.preventDefault();
     const delta = event.deltaY * (event.deltaMode === 1 ? 16 : 1);
     // Events on the marker or its flag have offsets relative to the overlay.
-    const rect = event.currentTarget === this.marker ? this.canvas.getBoundingClientRect() : null;
+    const rect = event.currentTarget !== this.canvas ? this.canvas.getBoundingClientRect() : null;
     this.zoomAt(
       Math.exp(-clamp(delta, -300, 300) * 0.0025),
       rect ? event.clientX - rect.left : event.offsetX,
@@ -281,6 +315,10 @@ export class Controller {
       const rect = this.canvas.getBoundingClientRect();
       this.offset = { x: rect.left, y: rect.top };
       this.onMarker = event.currentTarget === this.marker;
+      this.onSite =
+        !this.onMarker && event.currentTarget instanceof HTMLButtonElement
+          ? event.currentTarget
+          : undefined;
     }
     this.canvas.setPointerCapture(event.pointerId);
     const p = this.position(event);
@@ -320,7 +358,8 @@ export class Controller {
   private up = (event: PointerEvent) => {
     if (!this.pointers.delete(event.pointerId)) return;
     if (this.origin && event.type === "pointerup") {
-      if (this.onMarker) this.reset();
+      if (this.onSite) this.onSite.click();
+      else if (this.onMarker) this.reset();
       else {
         const { x, y } = this.position(event);
         const country = this.renderer.pick(x, y);

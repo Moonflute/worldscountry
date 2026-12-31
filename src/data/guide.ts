@@ -1,11 +1,19 @@
+import type { HistoricalRow, SearchIndex } from "./dictionary.ts";
 export type Version = [code: string, year: number | null, name: string];
 export type Change = [year: number, from: string, to: string, kind: string, description: string];
-export type Guide = { states: Record<string, Version[]>; events: Change[] };
+export type Guide = {
+  states: Record<string, Version[]>;
+  events: Change[];
+  highlights?: Record<string, [string, number, string][]>;
+};
 export interface Reference {
   code: string;
   name: string;
   year: number;
   english: string;
+  score: number;
+  war?: boolean;
+  moment?: boolean;
 }
 
 export function buildGuide(data: Guide) {
@@ -13,10 +21,11 @@ export function buildGuide(data: Guide) {
   for (const [id, rows] of Object.entries(data.states)) {
     for (const [code] of rows) byCode.set(code, id);
   }
-  return function links(code: string) {
-    const id = byCode.get(code);
-    if (!id) return;
-    const versions = data.states[id];
+  return function links(code?: string, name?: string) {
+    const id = code && byCode.get(code);
+    const highlights = (name && data.highlights?.[name]) || [];
+    if (!id && !highlights.length) return;
+    const versions = id ? data.states[id] : [];
     const events = data.events.flatMap(([when, from, to, kind, text]) => {
       if (id !== from && id !== to) return [];
       const before = id === to,
@@ -28,11 +37,11 @@ export function buildGuide(data: Guide) {
         : (choices.find((v) => v[1] === null || v[1] >= when) ?? choices.at(-1)!);
       return [{ before, when, kind, text, target }];
     });
-    return { versions, events };
+    return { versions, events, highlights };
   };
 }
 let guide: Promise<ReturnType<typeof buildGuide>> | undefined;
-let find: Promise<Reference[]> | undefined;
+let find: Promise<SearchIndex> | undefined;
 async function read<T>(file: string): Promise<T> {
   const response = await fetch(import.meta.env.BASE_URL + "history/" + file + ".json");
   if (!response.ok) throw new Error(file);
@@ -47,10 +56,19 @@ export function getGuide() {
     }));
 }
 export function getReferences() {
-  return (find ??= read<[string, number, string, string][]>("find")
-    .then((items) => items.map(([code, year, name, english]) => ({ code, year, name, english })))
+  return (find ??= Promise.all([read<HistoricalRow[]>("find"), import("./dictionary.ts")])
+    .then(([items, { historicalSearch }]) => historicalSearch(items))
     .catch((e) => {
       find = undefined;
       throw e;
     }));
+}
+
+export type PlaceIndex = Record<string, [number, string, string][]>;
+let places: Promise<PlaceIndex> | undefined;
+export function getPlaces() {
+  return (places ??= read<PlaceIndex>("places").catch((error) => {
+    places = undefined;
+    throw error;
+  }));
 }

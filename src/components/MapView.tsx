@@ -1,5 +1,5 @@
 import { useMemo, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Earth, Map, Layers, Plus, Minus, LocateFixed, Scan, Check, Info } from "lucide-react";
+import { Earth, Map, Layers, Plus, Minus, LocateFixed, Scan, Check, Info, Swords } from "lucide-react";
 import { Controller, defaults } from "../atlas/controller";
 import type { Mode, RegionView } from "../atlas/camera";
 import type { AtlasData } from "../data/load";
@@ -7,7 +7,8 @@ import type { Country } from "../data/catalog";
 import { Flag } from "./Flag";
 import { useDismiss } from "./useDismiss";
 
-import { dateLabel } from "../data/history";
+import { sitesAt, warRegion, type War, type WarSite } from "../data/war";
+import { dateLabel, referenceFor } from "../data/history";
 import { Thematic, North } from "./MapLegend";
 import { paint, historicalColors, type Indicator } from "../data/indicators";
 
@@ -24,6 +25,11 @@ interface MapProps {
   clear: () => void;
   focusId: number;
   showSources: () => void;
+  war?: War;
+  site?: WarSite;
+  chooseWar: (war: War, site?: WarSite) => void;
+  openHistory: () => void;
+  openWars: () => void;
 }
 
 export function MapView({
@@ -33,11 +39,16 @@ export function MapView({
   clear,
   focusId,
   showSources,
+  war,
+  site,
+  chooseWar,
+  openHistory,
+  openWars,
   reader,
   quiz = false,
   obscured = false,
   conquered,
-  region,
+  region: quizRegion,
   locked = false,
 }: MapProps) {
   const planet = useRef<HTMLCanvasElement>(null);
@@ -59,6 +70,26 @@ export function MapView({
   const [mode, setMode] = useState<Mode>("map");
   const [options, setPrefs] = useState(defaults);
   const [satellite, setSatellite] = useState({ map: false, globe: true });
+  const [events, showEvents] = useState(true);
+  const conflicts = atlas.conflicts;
+  const era = atlas.year ? referenceFor(atlas.year) : undefined;
+  const onWar = (w: War, s?: WarSite) => {
+    showEvents(true);
+    chooseWar(w, s);
+  };
+  useEffect(() => {
+    if (war) showEvents(true);
+  }, [war, site]);
+  const sites = useMemo(() => {
+    if (!atlas.year || !conflicts?.length) return [];
+    const all = (war ? [war] : conflicts).flatMap((w) => sitesAt(w, atlas.year!));
+    if (site) all.sort((a, b) => Number(b.label === site.label) - Number(a.label === site.label));
+    return all;
+  }, [atlas, conflicts, war, site]);
+  const region = useMemo(
+    () => (war ? warRegion(sites, site) : quizRegion),
+    [war, sites, site, quizRegion],
+  );
   const [theme, setTheme] = useState<Indicator | "">("");
   const fills = useMemo(
     () =>
@@ -102,15 +133,17 @@ export function MapView({
     );
     controller.current = instance;
     return () => instance.dispose();
-  }, [atlas]);
+  }, []);
 
   useLayoutEffect(() => {
     controller.current?.update(
+      atlas,
       { country, mode, prefs, quiz, region },
       focusId !== previousFocus.current,
     );
     previousFocus.current = focusId;
   }, [
+    atlas,
     country,
     mode,
     options,
@@ -123,6 +156,8 @@ export function MapView({
     reader,
     fills,
     open,
+    events,
+    sites,
   ]);
 
   return (
@@ -190,11 +225,54 @@ export function MapView({
           }}
         />
       )}
-      {reader && atlas.year && (
-        <div className="period-tag">
-          {dateLabel(atlas.year)}
-          <span>{atlas.year <= -1000 ? "문화권" : "역사 지도"}</span>
-        </div>
+      {reader && atlas.year && era && (
+        <>
+          <button className="period-tag" title="연도 선택" onClick={openHistory}>
+            {dateLabel(atlas.year)}
+            <span>
+              {era.year !== atlas.year
+                ? dateLabel(era.year) + " 기준"
+                : era.year === era.sourceYear
+                  ? "복원도"
+                  : "재구성"}
+            </span>
+          </button>
+          {!!conflicts?.length && (
+            <>
+              <button
+                className="war-control"
+                aria-label={dateLabel(atlas.year) + " 진행 중인 주요 전쟁 " + conflicts.length + "개"}
+                onClick={() => {
+                  showEvents(true);
+                  if (conflicts.length === 1 && !war) onWar(conflicts[0]);
+                  else openWars();
+                }}
+              >
+                <Swords size={16} />
+                {conflicts.length === 1 && !war
+                  ? conflicts[0].title
+                  : "전쟁 " + conflicts.length + "건"}
+              </button>
+              {events &&
+                sites.map((s) => (
+                  <button
+                    hidden
+                    type="button"
+                    className={"war-site" + (s.label === site?.label ? " active" : "")}
+                    key={s.war.id + s.label}
+                    data-lon={s.point[0]}
+                    data-lat={s.point[1]}
+                    aria-label={s.war.title + " · " + s.label}
+                    title={s.war.title + " · " + s.label}
+                    onClick={() => onWar(s.war, s)}
+                  >
+                    <Swords size={15} aria-hidden />
+                    <span>{s.label}</span>
+                  </button>
+                ))}
+            </>
+          )}
+        </>
       )}
       <div className="controls">
         <div className="settings" ref={settings}>
@@ -210,6 +288,11 @@ export function MapView({
           {open && (
             <div className="settings-menu">
               <strong>지도 설정</strong>
+              {!!conflicts?.length && (
+                <button role="switch" aria-checked={events} onClick={() => showEvents(!events)}>
+                  전쟁 위치<span>{events && <Check size={14} />}</span>
+                </button>
+              )}
               {(["terrain", "satellite", "names", "grid"] as const)
                 .filter(
                   (k) =>

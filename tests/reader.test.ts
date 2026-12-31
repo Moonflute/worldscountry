@@ -4,7 +4,8 @@ import { readFileSync } from "node:fs";
 import { geoContains } from "d3-geo";
 import { feature } from "topojson-client";
 import { createCatalog, type CountryDatabase } from "../src/data/catalog.ts";
-import { atLocation, yearOf, years, yearKey, eras, dateLabel } from "../src/data/history.ts";
+import { changesFor } from "../src/data/chronicle.ts";
+import { countryId, atLocation, yearOf, years, yearKey, eras, dateLabel } from "../src/data/history.ts";
 import { historicalAtlas, type HistoryLayer } from "../src/data/load-era.ts";
 import type { AtlasData, Borders } from "../src/data/load.ts";
 import { colors, indicators, metrics, noValue, paint, type Indicator } from "../src/data/indicators.ts";
@@ -46,7 +47,7 @@ years.forEach((year, index) => {
       const book = atlas.catalog;
       assert.equal(atlas.year, year);
       assert.equal(book.byCode.size, Object.keys(data.entries).length);
-      assert.ok(book.byName(eras[index].focus));
+      assert.ok(book.byName(changesFor(year).get(eras[index].focus)?.name ?? eras[index].focus));
       assert.equal(book.countries.length, data.objects.countries.geometries.length);
       assert.equal(yearOf("#" + year), year);
       assert.equal(yearOf("#" + yearKey(year) + "-world"), year);
@@ -85,7 +86,7 @@ test("reader coverage, memberships and routing", () => {
   assert.deepEqual(groups("KOR"), ["G20", "OECD", "APEC"]);
   assert.ok(groups("TLS").includes("ASEAN"));
   assert.ok(groups("SWE").includes("NATO"));
-  for (const hash of ["#KOR", "#world", "#2000", "#quiz", "#1500x"])
+  for (const hash of ["#KOR", "#world", "#0", "#bc3001", "#quiz", "#1500x"])
     assert.equal(yearOf(hash), undefined);
 });
 test("thematic maps distinguish older or missing observations from the lowest bucket", () => {
@@ -129,7 +130,7 @@ test("WDI series use the year index and preserve missing values", () => {
   assert.ok(missing > 0);
 });
 test("centuries are ordered across BCE and CE with no year zero", () => {
-  assert.equal(years.length, 27);
+  assert.equal(years.length, 66);
   assert.equal(years[0], -3000);
   assert.equal(yearOf("#bc3000"), -3000);
   assert.equal(yearOf("#Hbc3000-004"), -3000);
@@ -152,19 +153,26 @@ test("identity, transitions and territorial overlap have distinct semantics", ()
   const grouped = new Set<string>();
   for (const versions of Object.values(guide.states)) {
     for (const [code, y, name] of versions) {
-      assert.equal(rows.get(code), name);
+      const base = rows.get(code)!;
+      assert.equal(y ? (changesFor(y).get(base)?.name ?? base) : base, name);
       assert.equal(yearOf("#" + code) ?? null, y);
       assert.ok(!grouped.has(code));
       grouped.add(code);
-      for (const event of links(code)!.events) assert.equal(rows.get(event.target[0]), event.target[2]);
+      for (const {
+        target: [id, year, actual],
+      } of links(code)!.events) {
+        const other = rows.get(id)!;
+        assert.equal(year ? (changesFor(year).get(other)?.name ?? other) : other, actual);
+      }
     }
   }
   for (const [id, y, name] of read<[string, number, string, string][]>("history/find")) {
-    assert.equal(rows.get(id), name);
+    const base = rows.get(countryId("#" + id)!)!;
+    assert.equal(changesFor(y).get(base)?.name ?? base, name);
     assert.equal(yearOf("#" + id), y);
   }
   const joseon = links("H1500-055")!;
-  assert.equal(joseon.versions.length, 7);
+  assert.equal(joseon.versions.length, 19);
   assert.deepEqual(
     joseon.events.map((e) => [e.when, e.target[2]]),
     [

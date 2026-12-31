@@ -1,44 +1,41 @@
-import { History, ChevronLeft, ChevronRight, ChevronDown, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { years, eras, dateLabel, yearDisplay, periods, type Year } from "../data/history";
-
-const stops = [...years, undefined];
-const groups = [
-  ["고대 문명", -501],
-  ["고대 국가와 제국", 499],
-  ["중세 세계", 1499],
-  ["근세와 근대", 1899],
-  ["20세기와 현재", Infinity],
-] as const;
+import { History, ChevronLeft, ChevronRight, ChevronDown } from "lucide-react";
+import { useEffect, useRef } from "react";
+import {
+  years,
+  dateLabel,
+  yearDisplay,
+  periods,
+  firstYear,
+  lastYear,
+  stepYear,
+  type Year,
+} from "../data/history";
+import type { Travel } from "./useReader";
 
 export function Timeline({
   year,
   change,
   loading,
   error,
+  open,
+  war,
 }: {
   year?: Year;
-  change: (year?: Year) => void;
+  change: Travel;
   loading?: Year;
   error?: string;
+  open: () => void;
+  war?: string;
 }) {
-  const index = stops.indexOf(year);
   const strip = useRef<HTMLDivElement>(null);
-  const all = useRef<HTMLDialogElement>(null);
-  const [opened, open] = useState(false);
+  const current = loading ?? year;
+  const stops = [...years, ...(year && !years.includes(year) ? [year] : [])].sort((a, b) => a - b);
   useEffect(() => {
     const el = strip.current;
     const selected = el?.querySelector<HTMLElement>("[aria-pressed=true]");
     if (el && selected)
       el.scrollLeft = selected.offsetLeft + (selected.offsetWidth - el.clientWidth) / 2;
   }, [year]);
-  useEffect(() => {
-    if (opened) all.current?.showModal();
-  }, [opened]);
-  function pick(next?: number) {
-    all.current?.close();
-    change(next);
-  }
   return (
     <section className="timeline" aria-label="시대 선택">
       {(loading || error) && (
@@ -46,24 +43,40 @@ export function Timeline({
           {error || (loading && dateLabel(loading) + " 지도를 불러오는 중")}
         </span>
       )}
-      <button
-        className="time-title"
-        aria-haspopup="dialog"
-        aria-label="전체 시대 선택"
-        onClick={() => open(true)}
-      >
-        <History size={18} />
-        <span>시대</span>
-        <ChevronDown size={14} />
-      </button>
-      <button
-        aria-label="이전 시대"
-        className="time-step"
-        disabled={!index}
-        onClick={() => change(stops[index - 1])}
-      >
-        <ChevronLeft size={17} />
-      </button>
+      <div className="year-tools">
+        {year && (
+          <button
+            aria-label="1년 전"
+            title="1년 전"
+            className="time-step"
+            disabled={current === firstYear}
+            onClick={() => change(stepYear(current!, -1), { war })}
+          >
+            <ChevronLeft size={17} />
+          </button>
+        )}
+        <button
+          className="time-title"
+          aria-haspopup="dialog"
+          aria-label={year ? dateLabel(year) + " 연도 선택" : "연도 선택"}
+          onClick={open}
+        >
+          <History size={17} />
+          <span>{year ? dateLabel(year) : "연도 선택"}</span>
+          <ChevronDown size={14} />
+        </button>
+        {year && (
+          <button
+            aria-label="1년 후"
+            title="1년 후"
+            className="time-step"
+            disabled={current === lastYear}
+            onClick={() => change(stepYear(current!, 1), { war })}
+          >
+            <ChevronRight size={17} />
+          </button>
+        )}
+      </div>
       <div
         className="years"
         ref={strip}
@@ -73,71 +86,25 @@ export function Timeline({
       >
         {stops.map((y) => (
           <button
-            key={y || "now"}
-            title={y ? dateLabel(y) + " · " + periods[y] : "현재 세계 지도"}
-            aria-label={y ? dateLabel(y) : "현재"}
+            key={y}
+            title={dateLabel(y) + (periods[y] ? " · " + periods[y] : "")}
+            aria-label={dateLabel(y)}
             aria-pressed={y === year}
             onClick={() => change(y)}
           >
-            {y ? yearDisplay(y) : "현재"}
+            {yearDisplay(y)}
           </button>
         ))}
+        {!year && (
+          <button aria-pressed="true" onClick={() => change()}>
+            현재
+          </button>
+        )}
       </div>
-      <button
-        className="time-step"
-        aria-label="다음 시대"
-        disabled={index === stops.length - 1}
-        onClick={() => change(stops[index + 1])}
-      >
-        <ChevronRight size={17} />
-      </button>
-      {opened && (
-        <dialog
-          ref={all}
-          aria-label="시대별 지도"
-          className="epoch-dialog"
-          onClose={() => open(false)}
-          onClick={(e) => {
-            if (e.currentTarget === e.target) all.current?.close();
-          }}
-        >
-          <article>
-            <div className="epoch-title">
-              <h2>시대별 지도</h2>
-              <button
-                className="round"
-                aria-label="시대 선택 닫기"
-                onClick={() => all.current?.close()}
-              >
-                <X size={19} />
-              </button>
-            </div>
-            <p>
-              국경과 문화권을 복원한 대표 시점입니다. 선택한 곳에 자료가 없으면 그 시대의 대표 항목을
-              엽니다.
-            </p>
-            {groups.map(([title, until], i) => (
-              <section key={title}>
-                <h3>{title}</h3>
-                <div>
-                  {eras
-                    .filter((e) => e.year > (groups[i - 1]?.[1] ?? -Infinity) && e.year <= until)
-                    .map((e) => (
-                      <button key={e.year} aria-pressed={year === e.year} onClick={() => pick(e.year)}>
-                        <b>{dateLabel(e.year)}</b>
-                        {e.title}
-                      </button>
-                    ))}
-                  {until === Infinity && (
-                    <button aria-pressed={!year} onClick={() => pick()}>
-                      <b>현재</b>현대 국가·지역 250곳
-                    </button>
-                  )}
-                </div>
-              </section>
-            ))}
-          </article>
-        </dialog>
+      {year && (
+        <button className="back-present" onClick={() => change()}>
+          현재
+        </button>
       )}
     </section>
   );

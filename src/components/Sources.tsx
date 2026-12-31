@@ -33,9 +33,14 @@ export function Sources({ country, close }: { country?: Country; close: () => vo
           <a href="https://github.com/aourednik/historical-basemaps" target="_blank" rel="noreferrer">
             André Ourednik 외, Historical Basemaps
           </a>
-          를 한국어로 가공했습니다. 국가·속령·문화권의 대략적인 분포를 보여주며 자료가 없는 영역도
-          있습니다. 배경 지형·해안선·수계는 현대의 Natural Earth 자료입니다. 기원전 3000년 황허 문명은
-          중·하류의 학습용 개략도입니다. 1279년 고려는 1000년 윤곽을 참고해 원의 영역과 구분했습니다.{" "}
+          를 한국어로 편집했습니다. 연도를 바꾸면 해당 시기의 복원도 위에 국명과 해설, 전쟁을
+          표시합니다. 여러 해가 한 지도를 공유합니다. 옛 나라 정보에서 지도 기준 연도와 적용 기간을
+          확인할 수 있습니다.
+        </p>
+        <p>
+          영역은 국가·속령·문화권의 대략적인 분포입니다. 빈 곳도 사람이 살던 땅일 수 있습니다. 황허
+          문명과 위·촉·오의 영역은 학습용 개략도입니다. 해안선과 강줄기, 배경 지형은 현대의 Natural
+          Earth 자료입니다.{" "}
           <a href="./history/README.txt" target="_blank" rel="noreferrer">
             가공 내역
           </a>{" "}
@@ -45,9 +50,8 @@ export function Sources({ country, close }: { country?: Country; close: () => vo
           </a>
         </p>
         <p>
-          ‘역사의 흐름’은 왕조 교체·통일·분할·독립·식민 통치 등 주요 사건을 선별했습니다. 사건 연도와
-          가장 가까운 수록 지도를 연결합니다. 같은 영토에 있었던 나라의 법적 계승을 일괄적으로 뜻하지
-          않습니다.{" "}
+          ‘역사의 흐름’은 왕조 교체·통일·분할·독립 등 주요 사건을 연결합니다. 같은 지역을 다스렸다는
+          사실만으로 법적 계승을 판단할 수 없습니다.{" "}
           <a href="https://contents.history.go.kr/" target="_blank" rel="noreferrer">
             우리역사넷
           </a>{" "}
@@ -59,6 +63,12 @@ export function Sources({ country, close }: { country?: Country; close: () => vo
           <a href="./history/guide.json" download>
             변천 자료
           </a>
+        </p>
+        <p>
+          옛 나라와 전쟁의 해설에는 『삼국사기』, 『사기』, 헤로도토스의 『역사』 등 문헌과 유적, 연구
+          자료를 연결했습니다. 기록에 따라 연대와 장소가 다를 수 있습니다. 전쟁 표시는 해당 연도의 주요
+          참가 세력과 대표 전투·작전 지역을 보여줍니다. 실제 전선과 점령 범위, 실시간 전황은 제공하지
+          않습니다.
         </p>
         <p>
           장기 추이는{" "}

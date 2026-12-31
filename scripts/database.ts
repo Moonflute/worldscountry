@@ -10,7 +10,7 @@ export function populate(db: DatabaseSync) {
   const data: CountryDatabase = JSON.parse(readFileSync("public/data/countries.json", "utf8"));
   db.exec(`
     PRAGMA foreign_keys = ON;
-    PRAGMA user_version = 3;
+    PRAGMA user_version = 4;
     BEGIN;
     CREATE TABLE countries (
       name TEXT PRIMARY KEY,

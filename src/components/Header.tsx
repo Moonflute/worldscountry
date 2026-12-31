@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { ArrowUpRight, Bookmark, Search, Shuffle, Trophy, X } from "lucide-react";
-import type { Catalog, Country } from "../data/catalog";
+import { ArrowUpRight, History, Bookmark, Search, Shuffle, Trophy, X } from "lucide-react";
+import type { SearchIndex } from "../data/dictionary";
+import { normalize, type Catalog, type Country } from "../data/catalog";
 import { dateLabel, yearDisplay } from "../data/history";
 import { getReferences, type Reference } from "../data/guide";
 import { Flag } from "./Flag";
@@ -14,6 +15,7 @@ interface HeaderProps {
   saved: Country[];
   current?: Country;
   openQuiz: () => void;
+  openHistory: () => void;
 }
 
 function Result({ country }: { country: Country }) {
@@ -42,37 +44,42 @@ function CountrySearch({ catalog, choose, year }: HeaderProps) {
   const [index, setIndex] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const ref = useDismiss(open, () => setOpen(false));
-  const [refs, setRefs] = useState<Reference[]>([]);
+  const [refs, setRefs] = useState<SearchIndex>();
   useEffect(() => {
-    if (!open || refs.length) return;
+    if (!open || refs) return;
     let active = true;
     getReferences()
       .then((items) => {
-        if (active) setRefs(items);
+        if (active) setRefs(() => items);
       })
       .catch(() => {});
     return () => {
       active = false;
     };
-  }, [open, refs.length]);
-  const term = query.trim().replaceAll(" ", "").toLowerCase();
-  const local = catalog.search(query);
-  const names = new Set(local.map((c) => c.name));
-  const other = term
-    ? refs
-        .filter(
-          (r) =>
-            !names.has(r.name) &&
-            (r.name.replaceAll(" ", "").includes(term) ||
-              r.english.toLowerCase().replaceAll(" ", "").includes(term)),
-        )
-        .sort((a, b) => Number(b.name === query) - Number(a.name === query))
-        .slice(0, 12)
-    : [];
+  }, [open, refs]);
+  const term = normalize(query);
+  const matches = open ? catalog.search(query) : [];
+  const other = open && refs && term ? refs(query, year, new Set(matches.map((c) => c.name))) : [];
+  const local = matches.filter(
+    (c) => !other.some((r) => r.moment && r.score === 1 && r.name === c.name),
+  );
   const results: (Country | Reference)[] = [...local, ...other];
-  if (other[0]?.name === query && local[0]?.name !== query) {
-    results.splice(local.length, 1);
-    results.unshift(other[0]);
+  // Exact historical matches precede unrelated substring matches on the
+  // current map. Keep local exact country, capital and alias matches first.
+  const first = local[0];
+  const exact =
+    first &&
+    [
+      first.name,
+      first.english,
+      first.code,
+      first.iso2,
+      ...first.aliases,
+      ...first.capitals.flatMap((c) => [c.ko, c.en]),
+    ].some((n) => normalize(n) === term);
+  if (other[0]?.score <= 1 && !exact) {
+    const count = other.filter((r) => r.score <= 1).length;
+    results.unshift(...results.splice(local.length, count));
   }
 
   function pick(country: Country | Reference) {
@@ -134,7 +141,8 @@ function CountrySearch({ catalog, choose, year }: HeaderProps) {
           autoComplete="off"
           aria-autocomplete="list"
           aria-label={year ? "역사 국가 또는 지역 검색" : "국가명 또는 수도 검색"}
-          placeholder={year ? dateLabel(year) + " 검색" : "국가명·수도·옛 나라 검색"}
+          title="나라, 수도, 옛 나라, 전쟁 검색"
+          placeholder={year ? dateLabel(year) + " 검색" : "나라·수도 검색"}
           value={query}
           aria-expanded={open}
           aria-controls="countries"
@@ -177,7 +185,7 @@ function CountrySearch({ catalog, choose, year }: HeaderProps) {
             {results.map((c, i) => (
               <button
                 type="button"
-                key={c.code}
+                key={("year" in c ? "history-" : "local-") + c.code}
                 id={"country-" + i}
                 role="option"
                 tabIndex={-1}
@@ -194,7 +202,7 @@ function CountrySearch({ catalog, choose, year }: HeaderProps) {
                       {c.name}
                       <small>{c.english}</small>
                     </span>
-                    <span className="result-code">역사</span>
+                    <span className="result-code">{c.war ? "전쟁" : "역사"}</span>
                   </>
                 ) : (
                   <Result country={c} />
@@ -204,9 +212,9 @@ function CountrySearch({ catalog, choose, year }: HeaderProps) {
           </div>
           {!results.length && (
             <div className="empty" role="status">
-              일치하는 국가가 없습니다.
+              검색 결과가 없습니다.
               <br />
-              국가명, 수도 또는 국가 코드를 입력해 보세요.
+              나라·수도·옛 나라·전쟁 이름을 입력해 보세요.
             </div>
           )}
         </div>
@@ -296,6 +304,10 @@ export function Header(props: HeaderProps) {
             </div>
           )}
         </div>
+        <button className="open-history" onClick={props.openHistory} aria-haspopup="dialog">
+          <History size={18} />
+          역사 지도
+        </button>
         <button className="launch-quiz" onClick={props.openQuiz} aria-label="퀴즈" title="세계 퀴즈">
           <Trophy size={18} />
           퀴즈

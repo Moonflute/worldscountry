@@ -109,7 +109,8 @@ export function globeGPU(canvas: HTMLCanvasElement) {
   const uv = gl.getAttribLocation(program, "uv");
   const sphere = grid(gl, uv, 192, 96),
     coarse = grid(gl, uv, 88, 44),
-    patch = grid(gl, uv, 10, 10);
+    patch = grid(gl, uv, 10, 10),
+    relief = grid(gl, uv, 64, 64);
   gl.enable(gl.CULL_FACE);
   let region = "";
   const textures = new Map<Texture, WebGLTexture>();
@@ -190,7 +191,8 @@ export function globeGPU(canvas: HTMLCanvasElement) {
       attach(base);
       gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_SHORT, 0);
       if (detail.length) {
-        gl.bindVertexArray(patch.vao);
+        const overlay = detail[0].tile.z <= 2 ? relief : patch;
+        gl.bindVertexArray(overlay.vao);
         for (const { tile, texture } of detail) {
           if (moving && !textures.has(texture)) continue;
           gl.uniform4f(
@@ -201,14 +203,14 @@ export function globeGPU(canvas: HTMLCanvasElement) {
             -tile.span * rad,
           );
           attach(texture);
-          gl.drawElements(gl.TRIANGLES, patch.count, gl.UNSIGNED_SHORT, 0);
+          gl.drawElements(gl.TRIANGLES, overlay.count, gl.UNSIGNED_SHORT, 0);
         }
       }
       return true;
     },
     dispose() {
       textures.forEach((id) => gl.deleteTexture(id));
-      for (const g of [sphere, coarse, patch]) {
+      for (const g of [sphere, coarse, patch, relief]) {
         gl.deleteVertexArray(g.vao);
         gl.deleteBuffer(g.positions);
         gl.deleteBuffer(g.indices);

@@ -5,6 +5,9 @@ import type { CountryDatabase } from "../src/data/catalog.ts";
 import type { Guide } from "../src/data/guide.ts";
 import type { HistoryLayer } from "../src/data/load-era.ts";
 import { eras, yearKey } from "../src/data/history.ts";
+import { chronicle } from "./chronicle.ts";
+import { regionalPaths } from "../src/data/regions.ts";
+import { changesFor } from "../src/data/chronicle.ts";
 import { articleFor } from "../src/data/articles.ts";
 
 function read<T>(file: string): T {
@@ -32,6 +35,17 @@ export function temporal(db: DatabaseSync, countries: CountryDatabase) {
    UNIQUE(entity,era), UNIQUE(era,name)
  ) STRICT;
  CREATE INDEX atlas_names ON atlas_versions(name,era);
+ CREATE TABLE atlas_footprints (
+   version TEXT PRIMARY KEY REFERENCES atlas_versions(id),
+   map_name TEXT NOT NULL, map_english TEXT NOT NULL, map_authority TEXT
+ ) STRICT;
+ CREATE INDEX atlas_map_names ON atlas_footprints(map_name,version);
+ CREATE TABLE atlas_regions (
+   version TEXT REFERENCES atlas_versions(id),
+   current_code TEXT REFERENCES countries(code),
+   priority INTEGER NOT NULL CHECK(priority>0), PRIMARY KEY(version,current_code)
+ ) STRICT;
+ CREATE INDEX region_readings ON atlas_regions(current_code,priority);
  CREATE TABLE atlas_events (
    year INTEGER NOT NULL CHECK(year<>0),
    origin TEXT NOT NULL REFERENCES atlas_entities(entity),
@@ -68,6 +82,8 @@ export function temporal(db: DatabaseSync, countries: CountryDatabase) {
   const addEra = db.prepare("INSERT INTO atlas_eras VALUES(?,?,?,?,?)");
   const addEntity = db.prepare("INSERT OR IGNORE INTO atlas_entities VALUES(?,?)");
   const addVersion = db.prepare("INSERT INTO atlas_versions VALUES(?,?,?,?,?,?,?,?,?,?,?)");
+  const footprint = db.prepare("INSERT INTO atlas_footprints VALUES(?,?,?,?)");
+  const region = db.prepare("INSERT INTO atlas_regions VALUES(?,?,?)");
   const addEvent = db.prepare("INSERT INTO atlas_events VALUES(?,?,?,?,?)");
   const addLink = db.prepare("INSERT INTO atlas_locations VALUES(?,?)");
   const adjacent = db.prepare("INSERT INTO atlas_neighbors VALUES(?,?)");
@@ -94,20 +110,38 @@ export function temporal(db: DatabaseSync, countries: CountryDatabase) {
     const file = "history/" + year + ".json";
     const layer = read<HistoryLayer>(file);
     addEra.run(key, year, title, summary, file);
+    const rules = changesFor(year);
     for (const [id, c] of Object.entries(layer.entries)) {
       // Single records stay separate unless a curated identity connects them.
       const entity = identifiers.get(id) ?? id;
-      const [dates, capital, body] = articleFor(year, c.name) ?? [null, null, null];
+      const rule = rules.get(c.name);
+      const name = rule?.name ?? c.name;
+      const [dates, capital, body] = articleFor(year, name) ?? [null, null, null];
       addEntity.run(entity, null);
-      addVersion.run(id, entity, key, c.name, c.english, ...c.center, c.subject, dates, capital, body);
+      addVersion.run(
+        id,
+        entity,
+        key,
+        name,
+        rule?.english ?? c.english,
+        ...c.center,
+        rule ? (rule.subject ?? null) : c.subject,
+        dates,
+        capital,
+        body,
+      );
+      footprint.run(id, c.name, c.english, c.subject);
       for (const code of c.links) addLink.run(id, code);
     }
+    for (const [iso, ids] of regionalPaths(year, layer.entries))
+      ids.forEach((id, i) => region.run(id, iso, i + 1));
     const shapes = layer.objects.countries.geometries;
     neighbors(shapes).forEach((list, i) =>
       list.forEach((j) => adjacent.run(String(shapes[i].id), String(shapes[j].id))),
     );
   }
   for (const event of guide.events) addEvent.run(...event);
+  chronicle(db);
   const addStat = db.prepare("INSERT INTO wdi_series VALUES(?,?,?,?)");
   const { years, series } = read<{
     years: number[];

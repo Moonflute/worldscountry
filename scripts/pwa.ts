@@ -64,6 +64,7 @@ const files = [
   "data/trends.json",
   "history/guide.json",
   "history/find.json",
+  "history/places.json",
   "manifest.webmanifest",
   "icons/icon-180.png",
   "icons/icon-192.png",

@@ -9,9 +9,13 @@ export interface Statistic {
 }
 
 export interface Period {
+  mapYear?: number;
+  guide?: string;
+  change?: import("./chronicle.ts").LocalChange;
   year: number;
   subject: string | null;
   links: string[];
+  related?: string[];
   span: number;
   points?: Coordinates[];
 }
@@ -66,11 +70,11 @@ export interface CountryRecord {
 export type Country = CountryRecord & { name: string };
 export type CountryDatabase = Record<string, CountryRecord>;
 
-function normalize(text: string) {
+export function normalize(text: string) {
   return text
     .normalize("NFC")
     .toLowerCase()
-    .replace(/[\s.,'’()_-]/g, "")
+    .replace(/[\s.,·'’()_-]/g, "")
     .replace(/[\u00c0-\u024f]/g, (ch) => ch.normalize("NFD").replace(/\p{M}/gu, ""));
 }
 

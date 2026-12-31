@@ -10,8 +10,10 @@ import "@fontsource-variable/manrope";
 import "./style.css";
 import "./reader.css";
 import { useReader } from "./components/useReader";
-import { dateLabel, yearKey } from "./data/history";
+import { dateLabel, readerHash, yearOf } from "./data/history";
+import type { EpochTab } from "./components/EpochDialog";
 import { Timeline } from "./components/Timeline";
+import { UpdateNotice } from "./components/UpdateNotice";
 
 import { Trophy, X } from "lucide-react";
 import type { Round, Guess } from "./quiz/game";
@@ -20,6 +22,8 @@ import { conquestKey, readConquest } from "./quiz/conquered";
 import { regionViews } from "./quiz/regions";
 
 // Deep links load the game code alongside the atlas. Map-only visits defer it.
+const EpochDialog = lazy(() => import("./components/EpochDialog"));
+const ConflictPanel = lazy(() => import("./components/ConflictPanel"));
 const HistoryPanel = lazy(() => import("./components/HistoryPanel"));
 const loadQuiz = () => import("./quiz/Quiz").then((module) => ({ default: module.Quiz }));
 const initialQuiz = quizPage() ? loadQuiz() : undefined;
@@ -55,8 +59,24 @@ function savedCountries() {
 
 function App({ atlas }: { atlas: AtlasData }) {
   const { catalog } = atlas;
-  const { view, country, focusId, choose, travel, loading, error, year, stop, refocus } =
-    useReader(atlas);
+  const {
+    view,
+    country,
+    focusId,
+    choose,
+    travel,
+    loading,
+    error,
+    year,
+    war,
+    site,
+    chooseWar,
+    stop,
+    refocus,
+    place,
+  } = useReader(atlas);
+  const [epoch, openEpoch] = useState<EpochTab>();
+  const openHistory = () => openEpoch("시대별 지도");
   const [quiz, setQuiz] = useState<QuizPage | undefined>(quizPage);
   const [conquered, setConquered] = useState(() => readConquest(catalog));
   const [inspected, inspect] = useState<Country>();
@@ -72,11 +92,7 @@ function App({ atlas }: { atlas: AtlasData }) {
     setRound(undefined);
   };
   const exit = () => {
-    history.replaceState(
-      null,
-      "",
-      "#" + (country?.code ?? (year ? yearKey(year) + "-world" : "world")),
-    );
+    history.replaceState(null, "", readerHash(year, country, war?.id, site?.label));
     setQuiz(undefined);
     setRound(undefined);
     refocus();
@@ -130,6 +146,7 @@ function App({ atlas }: { atlas: AtlasData }) {
 
   useEffect(() => {
     const pop = () => {
+      openEpoch(undefined);
       const page = quizPage();
       setQuiz(page);
       inspect(undefined);
@@ -141,7 +158,7 @@ function App({ atlas }: { atlas: AtlasData }) {
 
   const title = quiz
     ? { quiz: "세계 퀴즈", conquest: "정복 지도", daily: "오늘의 퀴즈", survival: "서바이벌" }[quiz]
-    : (year ? dateLabel(year) + " · " : "") + (country?.name ?? "세계 지도");
+    : (year ? dateLabel(year) + " · " : "") + (war?.title ?? country?.name ?? "세계 지도");
   useEffect(() => {
     document.title = title + " · World Atlas";
   }, [title]);
@@ -157,7 +174,7 @@ function App({ atlas }: { atlas: AtlasData }) {
       setTemporary(true);
     }
   }
-  if (loading && !year && !focusId && !quiz && location.hash.startsWith("#H"))
+  if (loading && !year && !focusId && !quiz && yearOf(location.hash))
     return (
       <div role="status" className="loading">
         {dateLabel(loading)} 지도 불러오는 중
@@ -197,6 +214,7 @@ function App({ atlas }: { atlas: AtlasData }) {
         <Header
           key={year ?? "present"}
           openQuiz={openQuiz}
+          openHistory={openHistory}
           choose={choose}
           catalog={view.catalog}
           home={() => choose(catalog.byCode.get("KOR"))}
@@ -213,11 +231,14 @@ function App({ atlas }: { atlas: AtlasData }) {
               ? "conquest"
               : quiz
                 ? ""
-                : "reader" + (country ? " has-entry" : "") + (year ? " historic" : "")
+                : "reader" + (country || war ? " has-entry" : "") + (year ? " historic" : "")
         }
       >
         <MapView
-          {...{ clear, focusId, showSources }}
+          {...{ clear, focusId, showSources, chooseWar, openHistory }}
+          openWars={() => openEpoch("주요 전쟁")}
+          war={quiz ? undefined : war}
+          site={quiz ? undefined : site}
           atlas={quiz ? atlas : view}
           reader={!quiz}
           country={quiz ? (mapQuiz && answered ? activeQuestion.target : undefined) : country}
@@ -236,13 +257,47 @@ function App({ atlas }: { atlas: AtlasData }) {
             />
           </Suspense>
         )}
-        {!quiz && <Timeline year={year} change={travel} loading={loading} error={error} />}
+        {!quiz && (
+          <Timeline
+            year={year}
+            change={travel}
+            loading={loading}
+            error={error}
+            open={openHistory}
+            war={war?.id}
+          />
+        )}
+        {!quiz && epoch && (
+          <Suspense fallback={null}>
+            <EpochDialog
+              year={year}
+              catalog={catalog}
+              place={place}
+              initial={epoch}
+              close={() => openEpoch(undefined)}
+              change={travel}
+            />
+          </Suspense>
+        )}
+        {!quiz && war && year && (
+          <Suspense fallback={null}>
+            <ConflictPanel
+              key={war.id}
+              catalog={view.catalog}
+              {...{ war, year, site, chooseWar, choose, clear, travel }}
+              browse={() => openEpoch("주요 전쟁")}
+            />
+          </Suspense>
+        )}
         {!quiz && country?.period && (
           <Suspense fallback={null}>
             <HistoryPanel
-              byName={view.catalog.byName}
+              catalog={view.catalog}
+              contemporaries={view.contemporaries ?? []}
               borders={view.borders}
-              key={country.code}
+              key={year + "-" + country.code}
+              chooseWar={chooseWar}
+              wars={view.conflicts}
               country={country}
               neighbors={view.catalog.neighbors(country)}
               modern={catalog}
@@ -263,11 +318,13 @@ function App({ atlas }: { atlas: AtlasData }) {
             toggle={toggle}
             showRanks={showRanks}
             changeRanks={changeRanks}
+            showPast={() => openEpoch("지역별 옛 나라")}
             showSources={showSources}
             saved={saved.includes(country.code)}
             neighbors={catalog.neighbors(country)}
           />
         )}
+        <UpdateNotice paused={!!quiz || !!epoch || sources || !!loading || temporary} />
         {temporary && !quiz && (
           <button className="notice" onClick={() => setTemporary(false)}>
             브라우저 설정으로 이 탭에서만 저장됩니다. ×
@@ -296,11 +353,3 @@ loadAtlas()
       </div>,
     );
   });
-
-if (import.meta.env.PROD && "serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {
-      // Continue online if browser policy or storage blocks installation.
-    });
-  });
-}

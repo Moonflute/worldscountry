@@ -57,10 +57,21 @@ export class Terrain {
   }
   private asset(key: string) {
     if (!this.local.has(key)) {
+      // The 45° relief tiles decode to 16 MiB each. Keep at most six and
+      // release GPU copies when they leave the local working set.
+      if (/^\d-\d$/.test(key)) {
+        const tiles = [...this.local.keys()].filter((k) => /^\d-\d$/.test(k));
+        if (tiles.length >= 6) {
+          const stale = tiles[0];
+          const old = this.local.get(stale);
+          if (old) this.gpu?.release(old);
+          this.local.delete(stale);
+        }
+      }
       this.local.set(key, null);
       loadImage(base + key + ".webp", this.abort.signal)
         .then((t) => {
-          if (this.abort.signal.aborted) return;
+          if (this.abort.signal.aborted || !this.local.has(key)) return;
           this.local.set(key, t);
           this.update();
         })
@@ -83,6 +94,24 @@ export class Terrain {
     return this.tiles.visible(list, layer, moving);
   }
 
+  private localPatches(c: Camera, f: Frame, mode: Mode, moving: boolean) {
+    const extent = visibleExtent(c, f, mode);
+    if (
+      !extent ||
+      (mode === "globe" ? c.scale * rad * Math.min(devicePixelRatio, 2) < 18 : c.scale < 12)
+    )
+      return [];
+    // Natural Earth relief is packaged on the same WGS84 z=2 grid as
+    // the external imagery. It contains no modern towns or state borders.
+    const tiles = tilePlan(extent, 4, "terrain");
+    if (tiles.length > 6 || tiles[0]?.z !== 2) return [];
+    return tiles.flatMap((tile) => {
+      const key = tile.col + "-" + tile.row;
+      const texture = moving ? this.local.get(key) : this.asset(key);
+      return texture ? [{ tile, texture }] : [];
+    });
+  }
+
   drawMap(ctx: Context, f: Frame, c: Camera, moving: boolean, layer: Layer, localOnly = false) {
     if (!this.planet.hidden) this.planet.hidden = true;
     const dx = longitudeScale(c),
@@ -90,7 +119,14 @@ export class Terrain {
     const x0 = f.x - dx * (180 + c.lon),
       y0 = f.y - dy * (90 - c.lat);
     const satellite = layer === "satellite";
-    const world = (satellite ? this.asset("blue-small") : null) ?? this.asset("preview");
+    const world =
+      (satellite
+        ? this.asset("blue-small")
+        : localOnly && dy < 12 && dy * devicePixelRatio > 5
+          ? moving
+            ? this.local.get("world")
+            : this.asset("world")
+          : null) ?? this.asset("preview");
     ctx.fillStyle = satellite ? "#0f294e" : "#c3e1ea";
     ctx.fillRect(0, 0, f.width, f.height);
     // The Korean landing view fits inside a single full-resolution Natural
@@ -115,33 +151,17 @@ export class Terrain {
         : this.patches(c, f, "map", layer, moving);
     // Retain the locally packaged relief on networks where the tile service fails.
     const offline = !regional && !satellite && (localOnly || (this.tiles.offline && navigator.onLine));
+    const relief = offline ? this.localPatches(c, f, "map", moving) : [];
     const first = Math.floor(-x0 / (360 * dx));
     const end = Math.ceil((f.width - x0) / (360 * dx));
     for (let copy = first; copy < end; copy++) {
       const left = x0 + copy * 360 * dx;
       if (world) ctx.drawImage(world.image, left, y0, 360 * dx, 180 * dy);
       if (home) ctx.drawImage(home.image, left + 267 * dx, y0 + 40 * dy, 68 * dx, 28 * dy);
-      if (!offline || dy < 12) continue;
-      for (let row = 0; row < 4; row++) {
-        const y = y0 + row * 45 * dy;
-        if (y >= f.height || y + 45 * dy <= 0) continue;
-        for (let col = 0; col < 8; col++) {
-          const x = left + col * 45 * dx;
-          if (x >= f.width || x + 45 * dx <= 0) continue;
-          const key = col + "-" + row;
-          if (moving && !this.local.has(key)) continue;
-          if (this.local.size > 12 && !this.local.has(key)) {
-            const old = [...this.local.keys()].find((k) => /^\d-\d$/.test(k));
-            if (old) this.local.delete(old);
-          }
-          const tile = this.asset(key);
-          if (tile) ctx.drawImage(tile.image, x, y, 45 * dx + 0.25, 45 * dy + 0.25);
-        }
-      }
     }
     const pixelRatio = ctx.getTransform().a;
     const snap = (coord: number) => Math.round(coord * pixelRatio) / pixelRatio;
-    for (const { tile, texture } of patches) {
+    for (const { tile, texture } of relief.length ? relief.concat(patches) : patches) {
       const x = snap(f.x + (tile.west - c.lon) * dx),
         y = snap(f.y - (tile.north - c.lat) * dy);
       const right = snap(f.x + (tile.west + tile.span - c.lon) * dx),
@@ -182,7 +202,9 @@ export class Terrain {
       this.asset(key) ??
       (layer === "satellite" ? this.local.get("blue-small") : null) ??
       this.asset("preview");
-    const detail = localOnly ? [] : this.patches(c, f, "globe", layer, moving);
+    const detail = localOnly
+      ? this.localPatches(c, f, "globe", moving)
+      : this.patches(c, f, "globe", layer, moving);
     if (!current) return false;
     this.shown = { layer, texture: current };
     if (this.gpu?.draw(c, f, ratio, current, detail, moving, grid)) {
@@ -246,6 +268,7 @@ export class Terrain {
     const grid = new Map<number, Uint32Array>();
     const level = detail.at(-1)?.tile.z;
     const n = level ? 2 ** level : 0;
+    const size = detail.at(-1)?.texture.image.naturalWidth ?? 256;
     for (const { tile, texture } of detail)
       if (tile.z === level) grid.set(tile.row * 2 * n + tile.col, this.pixels(texture));
     const cosine = Math.cos(c.lat * rad),
@@ -263,7 +286,7 @@ export class Terrain {
         const v = 0.5 - Math.asin(clamp(front * sine + north * cosine, -1, 1)) / Math.PI;
         const t = n ? grid.get(Math.floor(v * n) * 2 * n + Math.floor(u * n * 2)) : undefined;
         samples[j * cols + i] = t
-          ? t[(Math.floor(v * n * 256) % 256) * 256 + (Math.floor(u * n * 512) % 256)]
+          ? t[(Math.floor(v * n * size) % size) * size + (Math.floor(u * n * 2 * size) % size)]
           : data[Math.min(h - 1, Math.floor(v * h)) * w + Math.floor(u * w)];
       }
     }

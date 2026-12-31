@@ -49,5 +49,9 @@ export async function loadAtlas() {
 }
 export type AtlasData = Awaited<ReturnType<typeof loadAtlas>> & {
   year?: number;
+  mapYear?: number;
+  byPlace?: Map<string, string[]>;
+  contemporaries?: import("./catalog.ts").Country[];
+  conflicts?: import("./chronicle.ts").War[];
   rivers?: import("geojson").Feature<import("geojson").MultiLineString>;
 };

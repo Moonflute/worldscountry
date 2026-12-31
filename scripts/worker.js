@@ -4,6 +4,7 @@ const root = new URL(self.registration.scope);
 const prefix = "world-atlas:" + root.pathname + ":";
 const shell = prefix + version;
 const recent = shell + ":recent";
+const maps = shell + ":maps";
 const url = (path) => new URL(path, root).href;
 const pack = "flags.pack";
 const offlineFlags = typeof DecompressionStream === "function";
@@ -20,13 +21,17 @@ self.addEventListener("install", (event) => {
     })(),
   );
 });
+self.addEventListener("message", (event) => {
+  // A new release should never reset a quiz or interrupt map interaction.
+  if (event.data === "apply-update") event.waitUntil(self.skipWaiting());
+});
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
       const ids = await caches.keys();
       await Promise.all(
         ids
-          .filter((id) => id.startsWith(prefix) && id !== shell && id !== recent)
+          .filter((id) => id.startsWith(prefix) && id !== shell && id !== recent && id !== maps)
           .map((id) => caches.delete(id)),
       );
       await self.clients.claim();
@@ -53,34 +58,40 @@ async function readFlag(request, path) {
   return fetch(request);
 }
 
-async function readAsset(request, path) {
-  const isShell = paths.has(path);
-  const cache = await caches.open(isShell ? shell : recent);
-  const cached = await cache.match(url(path));
-  if (cached) return cached;
+async function save(cache, path, response, limit) {
   try {
-    const response = await fetch(request);
-    if (response.ok && response.status === 200) {
-      const copy = response.clone();
-      // Keep optional detail and photos bounded. The app never stores
-      // third-party tiles in Cache Storage.
-      try {
-        await cache.put(url(path), copy);
-        if (!isShell) {
-          const keys = await cache.keys();
-          await Promise.all(keys.slice(0, -28).map((key) => cache.delete(key)));
-        }
-      } catch {
-        /* Quota pressure must not suppress the live response. */
-      }
+    await cache.put(url(path), response);
+    if (limit) {
+      const keys = await cache.keys();
+      await Promise.all(keys.slice(0, -limit).map((key) => cache.delete(key)));
+    }
+  } catch {
+    /* Quota pressure must not suppress the live response. */
+  }
+}
+
+async function readAsset(event, path) {
+  const isShell = paths.has(path);
+  const history = !isShell && path.startsWith("history/");
+  let cache;
+  try {
+    cache = await caches.open(isShell ? shell : history ? maps : recent);
+    const cached = await cache.match(url(path));
+    if (cached) return cached;
+  } catch {
+    // If the browser cannot read Cache Storage we can still go online.
+  }
+  try {
+    const response = await fetch(event.request, history ? { cache: "no-cache" } : undefined);
+    if (cache && response.status === 200) {
+      // Stream bytes to the renderer while writing to disk. Terrain pans
+      // should never evict every recent historical map.
+      event.waitUntil(save(cache, path, response.clone(), isShell ? 0 : history ? 12 : 28));
     }
     return response;
   } catch {
     // Missing optional borders fall through to the packaged global vectors.
-    if (
-      (path.startsWith("terrain/") && path !== "terrain/east-asia.webp") ||
-      path.startsWith("photos/")
-    ) {
+    if (/^terrain\/(blue|blue-small|world)\.webp$/.test(path) || path.startsWith("photos/")) {
       const base = await caches.open(shell);
       const preview = await base.match(url("terrain/preview.webp"));
       if (preview) return preview;
@@ -107,5 +118,5 @@ self.addEventListener("fetch", (event) => {
       path,
     )
   )
-    event.respondWith(readAsset(r, path));
+    event.respondWith(readAsset(event, path));
 });

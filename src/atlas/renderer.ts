@@ -6,6 +6,7 @@ import { visibleExtent } from "./tiles";
 import { longitudeScale, rad, wrap, type Camera, type Frame, type Mode } from "./camera";
 import { labels, type LabelArea } from "./labels";
 import { FlatLayer } from "./flat";
+import { positionSites, type Pin } from "./sites";
 import { Terrain } from "./terrain";
 
 const graticule = geoGraticule10();
@@ -34,6 +35,7 @@ export class Renderer {
   private rivers?: Path2D;
   private ctx: CanvasRenderingContext2D;
   controls: LabelArea[] = [];
+  pins: Pin[] = [];
   private names: LabelArea[] = [];
   private project: (point: Coordinates) => Coordinates | null = () => null;
   private invert: (point: Coordinates) => Coordinates | null = () => null;
@@ -48,6 +50,18 @@ export class Renderer {
     this.atlas = atlas;
     this.terrain = new Terrain(planet, update);
     this.borders = new Borders(atlas, update);
+  }
+
+  setAtlas(atlas: AtlasData, update: () => void) {
+    if (this.atlas === atlas) return false;
+    if (!this.borders.reuse(atlas)) {
+      this.borders.dispose();
+      this.borders = new Borders(atlas, update);
+      this.flatLayer = undefined;
+    }
+    this.rivers = undefined;
+    this.atlas = atlas;
+    return true;
   }
 
   dispose() {
@@ -360,7 +374,8 @@ export class Renderer {
           : Math.min(f.width * 0.17, 84) + active.name.length * 16 + 53) <
         f.width
     );
-    this.names = prefs.names ? this.controls.slice() : [];
+    this.names = prefs.names || this.pins.length ? this.controls.slice() : [];
+    if (this.pins.length) positionSites(this.pins, this.project, f, this.names, p, this.lateral);
     if (prefs.conquered?.size) {
       // Keep small islands and city-states visible at world scale.
       const radius = Math.min(3.4, 1.8 + density * 0.4);

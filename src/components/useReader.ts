@@ -1,7 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { eras, yearKey, atLocation, yearOf, type Year } from "../data/history";
+import {
+  atLocation,
+  conflictId,
+  countryId,
+  readerHash,
+  referenceFor,
+  siteLabel,
+  yearOf,
+  lastYear,
+  type Year,
+} from "../data/history";
 import type { AtlasData } from "../data/load";
 import type { Country } from "../data/catalog";
+import { sitesAt, type War, type WarSite } from "../data/war";
+
+export type Destination = { war?: string; site?: string; code?: string; hash?: string; place?: string };
+export type Travel = (year?: Year, options?: Destination) => void;
 
 // Keep one geographic reference while switching centuries. A present-day
 // reference point may fall outside every named historical region.
@@ -13,32 +27,43 @@ export function useReader(modern: AtlasData) {
         modern.catalog.byCode.get("KOR"));
   const [view, setView] = useState(modern);
   const [country, setCountry] = useState(route);
+  const [war, setWar] = useState<War>();
+  const [site, setSite] = useState<WarSite>();
   const reading = useRef(!!country);
   const [focusId, setFocusId] = useState(0);
   const [loading, setLoading] = useState<Year | undefined>(() => yearOf(location.hash));
   const [error, setError] = useState("");
   const controller = useRef<AbortController>(null);
   const anchor = useRef(country);
+  const selected = useRef(country);
   const apply = useCallback(
-    (book: AtlasData, c?: Country, push = true) => {
+    (book: AtlasData, c?: Country, push = true, battle?: War, point?: WarSite) => {
       controller.current?.abort();
       setLoading(undefined);
       setError("");
       reading.current = !!c;
+      selected.current = c;
       setView(book);
       setCountry(c);
+      setWar(battle);
+      setSite(point);
       setFocusId((n) => n + 1);
-      const hash = "#" + (c?.code ?? (book.year ? yearKey(book.year) + "-world" : "world"));
+      const hash = readerHash(book.year, c, battle?.id, point?.label);
       if (push && location.hash !== hash) history.pushState(null, "", hash);
+      if (battle) return;
       if (!c?.period) anchor.current = c;
-      else if (!c.period.links.includes(anchor.current?.code ?? ""))
-        anchor.current = modern.catalog.byCode.get(c.period.links[0]);
+      else if (
+        !c.period.links.includes(anchor.current?.code ?? "") &&
+        !c.period.related?.includes(anchor.current?.code ?? "")
+      )
+        anchor.current = modern.catalog.byCode.get(c.period.related?.[0] ?? c.period.links[0]);
     },
     [modern],
   );
   const travel = useCallback(
-    async (year?: Year, hash?: string) => {
-      if (!year) return apply(modern, anchor.current);
+    async (year?: Year, { war, site, code, hash, place }: Destination = {}) => {
+      if (!year || (year === lastYear && !code && !war))
+        return apply(modern, hash?.endsWith("-world") ? undefined : anchor.current, !hash);
       controller.current?.abort();
       const req = new AbortController();
       controller.current = req;
@@ -48,11 +73,27 @@ export function useReader(modern: AtlasData) {
         const { fetchEra } = await import("../data/load-era");
         const next = await fetchEra(year, modern, req.signal);
         if (req.signal.aborted) return;
-        const explicit = hash?.startsWith("#H") ? next.catalog.byCode.get(hash.slice(1)) : undefined;
-        const byPoint = atLocation(next, anchor.current);
-        const overview = hash?.endsWith("-world") || (!hash && !reading.current);
-        const focus = eras.find((e) => e.year === year)!.focus;
-        const match = overview ? undefined : (explicit ?? byPoint ?? next.catalog.byName(focus));
+        const battle = next.conflicts?.find((w) => w.id === war);
+        if (battle)
+          return apply(
+            next,
+            undefined,
+            !hash,
+            battle,
+            site ? sitesAt(battle, year).find((s) => s.label === site) : undefined,
+          );
+        const explicit = code && next.catalog.byCode.get(code);
+        if (place && modern.catalog.byCode.has(place))
+          anchor.current = modern.catalog.byCode.get(place);
+        const byPoint = atLocation(next, anchor.current, selected.current);
+        const overview = hash?.endsWith("-world") || (!hash && !reading.current && !explicit);
+        const focus = referenceFor(year).focus;
+        const match = overview
+          ? undefined
+          : explicit ||
+            byPoint ||
+            next.catalog.byName(focus) ||
+            next.catalog.countries.find((c) => c.period?.change?.base === focus);
         const old = anchor.current;
         apply(next, match, !hash);
         if (!overview && !explicit && !byPoint) anchor.current = old;
@@ -66,9 +107,16 @@ export function useReader(modern: AtlasData) {
   );
   useEffect(() => {
     const read = () => {
-      const year = yearOf(location.hash);
-      if (year) void travel(year, location.hash);
-      else if (!["#quiz", "#conquest", "#daily", "#survival"].includes(location.hash))
+      const hash = location.hash;
+      const year = yearOf(hash);
+      if (year)
+        void travel(year, {
+          hash,
+          war: conflictId(hash),
+          site: siteLabel(hash),
+          code: countryId(hash),
+        });
+      else if (!["#quiz", "#conquest", "#daily", "#survival"].includes(hash))
         apply(modern, route(), false);
     };
     if (yearOf(location.hash)) read();
@@ -82,22 +130,29 @@ export function useReader(modern: AtlasData) {
     (next?: Country) => apply(next?.period || !next ? view : modern, next),
     [view, apply, modern],
   );
+  const chooseWar = useCallback(
+    (battle: War, point?: WarSite) => apply(view, undefined, true, battle, point),
+    [view, apply],
+  );
   const stop = () => {
     controller.current?.abort();
     setLoading(undefined);
     setError("");
   };
-  const year = view.year as Year | undefined;
   return {
     view,
     country,
     focusId,
     choose,
     travel,
+    war,
+    chooseWar,
+    site,
     loading,
     error,
-    year,
+    year: view.year,
     stop,
+    place: anchor.current?.code,
     refocus: () => setFocusId((n) => n + 1),
   };
 }

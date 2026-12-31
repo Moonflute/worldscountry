@@ -101,7 +101,7 @@ export function Entry({ country: c, borders, clear, saved, toggle, compact, chil
       <div className="peek">
         {compact}
         <button onClick={() => expand(!expanded)}>
-          {expanded ? "간단히 보기" : "상세 정보 보기"}
+          {expanded ? "간단히 보기" : c.period ? "옛 나라 정보 보기" : "상세 정보 보기"}
           {expanded ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
         </button>
       </div>
