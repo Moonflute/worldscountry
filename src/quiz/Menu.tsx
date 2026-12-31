@@ -1,10 +1,13 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
+  CalendarDays,
   ChartNoAxesColumn,
   Check,
   ChevronDown,
   Earth,
   Flag,
+  FlagTriangleRight,
+  Heart,
   Landmark,
   MapPinned,
   Scan,
@@ -23,6 +26,7 @@ import {
   type Mode,
   type Settings,
 } from "./game";
+import { koreaDay, dayLabel, maxLives } from "./challenges";
 import { metrics, metricNames, tolerances } from "./metrics";
 
 const filters = ["전체", ...levels] as const;
@@ -36,7 +40,9 @@ interface Props {
   countries: Country[];
   settings: Settings;
   change: (s: Settings) => void;
-  start: (mode: Mode) => void;
+  start: (mode: Mode | "survival" | "daily" | "conquest") => void;
+  captured: number;
+  total: number;
 }
 function Groups({ members, close }: { members: Country[]; close: () => void }) {
   return (
@@ -66,7 +72,32 @@ function Groups({ members, close }: { members: Country[]; close: () => void }) {
   );
 }
 
-export function Menu({ countries, settings, change, start }: Props) {
+function Daily({ start }: { start: () => void }) {
+  const [day, setDay] = useState(() => koreaDay());
+  useEffect(() => {
+    const refresh = () => setDay(koreaDay());
+    const next = Date.parse(day + "T00:00:00+09:00") + 86400000;
+    const timer = window.setTimeout(refresh, Math.max(0, next - Date.now()) + 50);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [day]);
+  return (
+    <button className="quiz-mode mode-daily" onClick={start}>
+      <CalendarDays size={22} />
+      <span>
+        오늘의 퀴즈
+        <small>
+          {dayLabel(day)} · {roundLength}문제
+        </small>
+      </span>
+    </button>
+  );
+}
+
+export function Menu({ countries, settings, change, start, captured, total }: Props) {
   const { continent, metric, difficulty } = settings;
   const [showGroups, toggleGroups] = useState(false);
   const scope = countriesInScope(countries, settings);
@@ -90,6 +121,20 @@ export function Menu({ countries, settings, change, start }: Props) {
           <ChevronDown size={15} />
         </button>
       </div>
+      {!showGroups && (
+        <div className="quiz-modes featured">
+          <Daily start={() => start("daily")} />
+          <button className="quiz-mode mode-conquest" onClick={() => start("conquest")}>
+            <FlagTriangleRight size={22} />
+            <span>
+              정복 지도
+              <small>
+                {captured} / {total}개국
+              </small>
+            </span>
+          </button>
+        </div>
+      )}
       <label className="quiz-scope">
         <Earth size={18} />
         출제 대륙
@@ -197,10 +242,24 @@ export function Menu({ countries, settings, change, start }: Props) {
               </button>
             </div>
           </section>
-          <button className="quiz-cta" disabled={!scope.length} onClick={() => start("mixed")}>
-            <Shuffle size={18} />
-            섞어서 풀기 <span className="mix-count">{count("mixed")}문제</span>
-          </button>
+          <div className="quiz-modes play-options">
+            <button className="quiz-cta" disabled={!scope.length} onClick={() => start("mixed")}>
+              <Shuffle size={19} />
+              <span>
+                섞어서 풀기 <small className="mix-count">{count("mixed")}문제</small>
+              </span>
+            </button>
+            <button
+              className="mode-survival"
+              disabled={!scope.length}
+              onClick={() => start("survival")}
+            >
+              <Heart fill="currentColor" size={19} />
+              <span>
+                서바이벌<small>목숨 {maxLives}개</small>
+              </span>
+            </button>
+          </div>
         </>
       )}
     </>

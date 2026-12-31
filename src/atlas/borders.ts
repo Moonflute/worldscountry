@@ -20,12 +20,13 @@ export function outlineOf(data: Feature, projection: GeoProjection | null = null
   return path;
 }
 const flat = geoPath(null);
-function shapeOf(topology: Topology, geometry: GeometryObject) {
+function shapeOf(topology: Topology, geometry: GeometryObject, code = String(geometry.id)) {
   let decoded: Feature | undefined;
   let outline: Path2D | undefined;
   const read = () => (decoded ??= feature(topology, geometry) as Feature);
   const [west, south, east, north] = geometry.bbox ?? flat.bounds(read()).flat();
   return {
+    code,
     west,
     south,
     east,
@@ -111,7 +112,7 @@ export class Borders {
       if (!r.ok) throw new Error("border");
       const topo: Topology<{ border: GeometryObject }> = await r.json();
       if (req.signal.aborted) return;
-      this.detail.set(id, shapeOf(topo, topo.objects.border));
+      this.detail.set(id, shapeOf(topo, topo.objects.border, id));
       if (this.detail.size > 18) this.detail.delete(this.detail.keys().next().value!);
       this.update();
     } catch {
@@ -183,7 +184,13 @@ export class Borders {
     this.lastFlat = { shapes, path };
     return path;
   }
-  trace(ctx: CanvasRenderingContext2D, c: Camera, f: Frame, shapes: Shape[]) {
+  trace(
+    ctx: CanvasRenderingContext2D,
+    c: Camera,
+    f: Frame,
+    shapes: Shape[],
+    clip?: (shape: Feature) => void,
+  ) {
     const cl = Math.cos(c.lat * rad),
       sl = Math.sin(c.lat * rad),
       co = Math.cos(c.lon * rad),
@@ -192,6 +199,23 @@ export class Borders {
     ctx.beginPath();
     for (const s of shapes) {
       const v = (s.lines ??= vectors(s.data));
+      // Fills crossing the horizon need spherical clipping and a curved closing
+      // edge. Fully visible polygons can use the same fast path as the borders.
+      if (clip) {
+        let front = false,
+          back = false;
+        for (let i = 0; i < v.length; i += 3) {
+          if (Number.isNaN(v[i])) continue;
+          if ((v[i] * co + v[i + 2] * so) * cl + v[i + 1] * sl > 0) front = true;
+          else back = true;
+          if (front && back) break;
+        }
+        if (!front) continue;
+        if (back) {
+          clip(s.data);
+          continue;
+        }
+      }
       let draw = false,
         start = 0,
         x0 = 0,

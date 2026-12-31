@@ -76,8 +76,8 @@ export function labels(
   globeRadius?: number,
   lateral = false,
   satellite = false,
+  boxes: LabelArea[] = [],
 ) {
-  const boxes: LabelArea[] = [];
   const used = new Set<string>();
   const compact = frame.width <= 740;
 

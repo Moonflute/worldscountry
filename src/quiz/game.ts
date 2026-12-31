@@ -35,7 +35,13 @@ export type Answer = {
   estimate: number | null;
   correct: boolean;
 };
+export type Challenge =
+  | { kind: "daily"; day: string }
+  | { kind: "survival"; lives: number; score: number }
+  | { kind: "remaining" };
+
 export interface Round extends Settings {
+  challenge?: Challenge;
   mode: Mode;
   questions: Question[];
   answers: Answer[];
@@ -52,10 +58,11 @@ export const titles = {
 };
 export const roundLength = 10;
 
-function shuffle<T>(items: readonly T[]) {
+type Random = () => number;
+function shuffle<T>(items: readonly T[], random: Random) {
   const copy = [...items];
   for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(random() * (i + 1));
     [copy[i], copy[j]] = [copy[j], copy[i]];
   }
   return copy;
@@ -134,14 +141,15 @@ function comparison(
   available: Country[],
   metric: Metric,
   difficulty: Difficulty,
+  random: Random,
 ): Question {
   const [min, max] = comparisonBands[difficulty];
-  const rivals = shuffle(pool);
+  const rivals = shuffle(pool, random);
   let best: [Country, Country] | undefined;
   let distance = Infinity;
   // Choose both sides together. A random winner alone might have no close
   // rival, even when another valid pair falls squarely inside the band.
-  search: for (const target of shuffle(available)) {
+  search: for (const target of shuffle(available, random)) {
     const larger = metricValue(target, metric);
     for (const rival of rivals) {
       const smaller = metricValue(rival, metric);
@@ -156,13 +164,14 @@ function comparison(
   }
   // A short continental round may only have a single pair left.
   if (!best) throw new Error("No smaller comparison opponent");
-  return { kind: "compare", metric, difficulty, target: best[0], options: shuffle(best) };
+  return { kind: "compare", metric, difficulty, target: best[0], options: shuffle(best, random) };
 }
 
 function makeQuestion(
   pool: Country[],
   item: Exclude<Topic, { kind: "compare" }>,
   target: Country,
+  random: Random,
 ): Question {
   if (item.kind === "estimate") {
     const difficulty = difficultyOf(target.code);
@@ -172,25 +181,34 @@ function makeQuestion(
   if (item.kind === "map") return { ...item, target, options: [] };
   const options = [target];
   const taken = new Set([optionText(item.kind, target)]);
-  for (const other of shuffle(pool)) {
+  for (const other of shuffle(pool, random)) {
     const label = optionText(item.kind, other);
     if (taken.has(label)) continue;
     taken.add(label);
     options.push(other);
     if (options.length === 4) break;
   }
-  return { ...item, target, options: shuffle(options) };
+  return { ...item, target, options: shuffle(options, random) };
 }
 
-export function newRound(countries: Country[], mode: Mode, settings: Settings = defaults): Round {
+export function newRound(
+  countries: Country[],
+  mode: Mode,
+  settings: Settings = defaults,
+  { random = Math.random, exclude }: { random?: Random; exclude?: ReadonlySet<string> } = {},
+): Round {
   const scoped = countriesInScope(countries, settings);
-  const length = Math.min(roundLength, scoped.length);
+  // Keep the full scope for distractors, even with one country left to capture.
+  const allowed = (c: Country) => !exclude?.has(c.code);
+  const targets = exclude ? scoped.filter(allowed) : scoped;
+  const length = Math.min(roundLength, targets.length);
   const sequence: Kind[] =
     mode === "mixed"
-      ? [...shuffle(kinds), ...shuffle(kinds)].slice(0, length)
+      ? [...shuffle(kinds, random), ...shuffle(kinds, random)].slice(0, length)
       : Array<Kind>(length).fill(mode);
-  const metricOrder = shuffle(metrics);
-  const comparisonOrder = settings.difficulty === "전체" ? shuffle(levels) : [settings.difficulty];
+  const metricOrder = shuffle(metrics, random);
+  const comparisonOrder =
+    settings.difficulty === "전체" ? shuffle(levels, random) : [settings.difficulty];
   let comparisonIndex = 0;
   let metricIndex = 0;
   const pools = new Map<string, ReturnType<typeof poolFor>>();
@@ -206,7 +224,11 @@ export function newRound(countries: Country[], mode: Mode, settings: Settings = 
           : settings.metric;
       const item = topic(kind, metric);
       const key = kind + metric;
-      if (!pools.has(key)) pools.set(key, poolFor(scoped, item));
+      if (!pools.has(key)) {
+        const pool = poolFor(scoped, item);
+        if (exclude) pool.targets = pool.targets.filter(allowed);
+        pools.set(key, pool);
+      }
       return { item, ...pools.get(key)! };
     })
     .sort((a, b) => a.targets.length - b.targets.length);
@@ -217,7 +239,7 @@ export function newRound(countries: Country[], mode: Mode, settings: Settings = 
       if (mode !== "mixed") continue;
       // A narrow filter may exhaust the same restricted pool twice.
       pool = scoped;
-      available = scoped.filter((c) => !used.has(c.code));
+      available = targets.filter((c) => !used.has(c.code));
       item = topic(scoped.length > 1 ? "flag" : "estimate", settings.metric);
     }
     const question =
@@ -227,16 +249,29 @@ export function newRound(countries: Country[], mode: Mode, settings: Settings = 
             available,
             item.metric,
             comparisonOrder[comparisonIndex++ % comparisonOrder.length],
+            random,
           )
-        : makeQuestion(pool, item, available[Math.floor(Math.random() * available.length)]);
+        : makeQuestion(pool, item, available[Math.floor(random() * available.length)], random);
     used.add(question.target.code);
     questions.push(question);
   }
-  return { ...settings, mode, questions: shuffle(questions), index: 0, answers: [] };
+  const { continent, difficulty, metric } = settings;
+  return {
+    continent,
+    difficulty,
+    metric,
+    mode,
+    questions: shuffle(questions, random),
+    index: 0,
+    answers: [],
+  };
 }
 
 export function retryMistakes(round: Round): Round {
   const missed = round.answers.filter((a) => !a.correct).map((a) => a.question);
-  const questions = shuffle(missed).map((q) => ({ ...q, options: shuffle(q.options) }));
-  return { ...round, questions, index: 0, answers: [] };
+  const questions = shuffle(missed, Math.random).map((q) => ({
+    ...q,
+    options: shuffle(q.options, Math.random),
+  }));
+  return { ...round, challenge: undefined, questions, index: 0, answers: [] };
 }

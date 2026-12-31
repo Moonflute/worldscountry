@@ -8,8 +8,13 @@ import { labels, type LabelArea } from "./labels";
 import { Terrain } from "./terrain";
 
 const graticule = geoGraticule10();
+const captured = "#079d80",
+  remaining = "#f9fbf8",
+  otherLand = "#aebfc0";
 
 export interface MapPreferences {
+  conquered?: ReadonlySet<string>;
+  obscured?: boolean;
   satellite: boolean;
   terrain: boolean;
   names: boolean;
@@ -86,7 +91,7 @@ export class Renderer {
     const satellite = prefs.terrain && prefs.satellite;
     if (prefs.terrain) this.terrain.drawMap(ctx, f, c, moving, satellite ? "satellite" : "terrain");
     else {
-      ctx.fillStyle = "#c6e3ed";
+      ctx.fillStyle = prefs.conquered ? "#cce6ef" : "#c6e3ed";
       ctx.fillRect(0, 0, f.width, f.height);
     }
 
@@ -97,8 +102,16 @@ export class Renderer {
       ctx.translate(tx, f.y + c.lat * dy);
       ctx.scale(dx, -dy);
       if (!prefs.terrain) {
-        ctx.fillStyle = "#e2ebd5";
+        ctx.fillStyle = prefs.conquered ? remaining : "#e2ebd5";
         ctx.fill(areas);
+        if (prefs.conquered) {
+          for (const shape of shapes) {
+            if (prefs.conquered.has(shape.code)) ctx.fillStyle = captured;
+            else if (!this.atlas.catalog.byCode.get(shape.code)?.unMember) ctx.fillStyle = otherLand;
+            else continue;
+            ctx.fill(shape.path, "evenodd");
+          }
+        }
       }
       ctx.lineWidth = 1.95 / dy;
       ctx.strokeStyle = satellite ? "#16302d99" : "#ffffffe8";
@@ -143,8 +156,9 @@ export class Renderer {
       .translate([f.x, f.y])
       .rotate([-c.lon, -c.lat])
       .scale(r)
-      .precision(moving ? 1.4 : 0.4)
-      .clipExtent([
+      .precision(moving ? 1.4 : 0.4);
+    if (r > Math.min(f.x, f.width - f.x, f.y, f.height - f.y))
+      projection.clipExtent([
         [0, 0],
         [f.width, f.height],
       ]);
@@ -165,16 +179,38 @@ export class Renderer {
       ctx.fillRect(0, 0, f.width, f.height);
     }
     const path = geoPath(projection, ctx);
-    if (prefs.terrain) this.borders.trace(ctx, c, f, shapes);
-    else {
+    ctx.lineWidth = 0.95;
+    ctx.strokeStyle = prefs.conquered ? "#678a88" : "rgba(255,255,245,.88)";
+    if (prefs.terrain) {
+      this.borders.trace(ctx, c, f, shapes);
+      ctx.stroke();
+    } else if (prefs.conquered) {
+      // Batch by fill so each visible shape is projected only once.
+      const colors = [remaining, captured, otherLand];
+      const groups: (typeof shapes)[] = [[], [], []];
+      for (const s of shapes) {
+        groups[
+          prefs.conquered.has(s.code) ? 1 : this.atlas.catalog.byCode.get(s.code)?.unMember ? 0 : 2
+        ].push(s);
+      }
+      groups.forEach((group, i) => {
+        if (!group.length) return;
+        if (moving && r < 2000) this.borders.trace(ctx, c, f, group, path);
+        else {
+          ctx.beginPath();
+          for (const s of group) path(s.data);
+        }
+        ctx.fillStyle = colors[i];
+        ctx.fill();
+        ctx.stroke();
+      });
+    } else {
       ctx.beginPath();
       for (const shape of shapes) path(shape.data);
       ctx.fillStyle = "#e2ebd5";
       ctx.fill();
+      ctx.stroke();
     }
-    ctx.lineWidth = 0.95;
-    ctx.strokeStyle = "rgba(255,255,245,.88)";
-    ctx.stroke();
     if (prefs.grid && !gpu) {
       ctx.beginPath();
       path(graticule);
@@ -203,7 +239,9 @@ export class Renderer {
   ) {
     if (f.width < 1 || f.height < 1) return null;
     const ctx = this.ctx;
-    const ratio = Math.min(3, window.devicePixelRatio, Math.sqrt(6200000 / (f.width * f.height)));
+    const ratio = prefs.obscured
+      ? 0.5
+      : Math.min(3, window.devicePixelRatio, Math.sqrt(6200000 / (f.width * f.height)));
     const { canvas } = ctx;
     const width = Math.round(f.width * ratio),
       height = Math.round(f.height * ratio);
@@ -216,6 +254,7 @@ export class Renderer {
     ctx.lineJoin = "round";
     const density = mode === "map" ? c.scale : c.scale * rad;
     if (!prefs.terrain) this.terrain.hide();
+    moving ||= !!prefs.obscured;
     if (mode === "map") this.flat(c, f, prefs, active, moving);
     else this.globe(c, f, prefs, active, moving);
     const p = active ? this.project(active.center) : null;
@@ -229,19 +268,40 @@ export class Renderer {
       (Math.sqrt(active.areaKm2) * density) / 111 < 150 &&
       p[0] + Math.min(f.width * 0.17, 84) + active.name.length * 16 + 53 < f.width
     );
-    this.names = prefs.names
-      ? labels(
-          ctx,
-          this.atlas,
-          f,
-          this.project,
-          density,
-          active,
-          mode === "globe" ? c.scale : undefined,
-          this.lateral,
-          prefs.terrain && prefs.satellite,
-        )
-      : [];
+    this.names = [];
+    if (prefs.conquered?.size) {
+      // Keep small islands and city-states visible at world scale.
+      const radius = Math.min(3.4, 1.8 + density * 0.4);
+      ctx.beginPath();
+      for (const code of prefs.conquered) {
+        const country = this.atlas.catalog.byCode.get(code);
+        if (!country || Math.sqrt(country.areaKm2) * density > 300) continue;
+        const point = this.project(country.center);
+        if (!point || point[0] < 0 || point[0] > f.width || point[1] < 0 || point[1] > f.height)
+          continue;
+        this.names.push({ x: point[0], y: point[1], w: 10, h: 10, country });
+        ctx.moveTo(point[0] + radius, point[1]);
+        ctx.arc(point[0], point[1], radius, 0, 2 * Math.PI);
+      }
+      ctx.fillStyle = captured;
+      ctx.fill();
+      ctx.lineWidth = radius * 0.36;
+      ctx.strokeStyle = "#fff";
+      ctx.stroke();
+    }
+    if (prefs.names)
+      this.names = labels(
+        ctx,
+        this.atlas,
+        f,
+        this.project,
+        density,
+        active,
+        mode === "globe" ? c.scale : undefined,
+        this.lateral,
+        prefs.terrain && prefs.satellite,
+        this.names,
+      );
     return p;
   }
 }

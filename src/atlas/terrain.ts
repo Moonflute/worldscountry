@@ -24,7 +24,6 @@ export class Terrain {
     planet.addEventListener("webglcontextrestored", this.restored);
     this.tiles = new TileCache(update, (t) => this.gpu?.release(t));
     window.addEventListener("online", this.reconnect);
-    this.asset("preview");
   }
   private reconnect = () => {
     for (const [key, value] of this.local) {

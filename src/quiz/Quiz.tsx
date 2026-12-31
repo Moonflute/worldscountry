@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ArrowRight,
+  Heart,
+  CalendarDays,
   Check,
   RefreshCcw,
   Trophy,
@@ -9,6 +11,8 @@ import {
   CircleCheck,
   CircleX,
 } from "lucide-react";
+import "./quiz.css";
+import type { QuizPage } from "../main";
 import { Flag } from "../components/Flag";
 import type { AtlasData, Borders } from "../data/load";
 import type { Country } from "../data/catalog";
@@ -23,6 +27,15 @@ import {
   type Round,
   type Question,
 } from "./game";
+import {
+  dailyRound,
+  dayLabel,
+  maxLives,
+  survivalRound,
+  remainingRound,
+  nextQuestion,
+} from "./challenges";
+import { ConquestDock, ConquestLink } from "./Conquest";
 import { Menu } from "./Menu";
 import { Estimate, EstimateResult, NumericPrompt } from "./Numbers";
 import { metricNames, valueLabel } from "./metrics";
@@ -33,7 +46,11 @@ interface QuizProps {
   round?: Round;
   setRound: (round?: Round) => void;
   pick: (choice: Guess) => void;
-  next: () => void;
+  page: QuizPage;
+  navigate: (page: QuizPage, round?: Round) => void;
+  conquered: ReadonlySet<string>;
+  temporary: boolean;
+  inspected?: Country;
   exit: () => void;
 }
 
@@ -76,8 +93,30 @@ function Sheet({ exit, children, title }: { exit: () => void; children: ReactNod
 function Progress({ round }: { round: Round }) {
   const question = round.questions[round.index];
   const difficulty = "difficulty" in question ? question.difficulty : round.difficulty;
+  const game = round.challenge;
   return (
     <div className="quiz-progress">
+      {game?.kind === "daily" && (
+        <div className="daily-badge">
+          <CalendarDays size={15} />
+          오늘의 퀴즈 · {dayLabel(game.day)}
+        </div>
+      )}
+      {game?.kind === "survival" && (
+        <div className="life-bar">
+          <span>서바이벌 · {game.score}개 정답</span>
+          <span role="img" aria-label={"남은 목숨 " + game.lives + "개"}>
+            {Array.from({ length: maxLives }, (_, i) => (
+              <Heart
+                key={i}
+                size={17}
+                fill={i < game.lives ? "currentColor" : "none"}
+                className={i < game.lives ? "" : "lost"}
+              />
+            ))}
+          </span>
+        </div>
+      )}
       <div className="quiz-kicker">
         <span>
           {titles[question.kind]}
@@ -85,33 +124,68 @@ function Progress({ round }: { round: Round }) {
           {difficulty !== "전체" && <small> · {difficulty}</small>}
         </span>
         <span>
-          <b>{round.index + 1}</b> / {round.questions.length}
+          {game?.kind === "survival" ? (
+            <b>{game.score + maxLives - game.lives + (round.answers[round.index] ? 0 : 1)}번째</b>
+          ) : (
+            <>
+              <b>{round.index + 1}</b> / {round.questions.length}
+            </>
+          )}
         </span>
       </div>
-      <div className="quiz-steps" aria-hidden>
-        {round.questions.map((_, i) => (
-          <i
-            key={i}
-            className={
-              round.answers[i]
-                ? round.answers[i].correct
-                  ? "right"
-                  : "wrong"
-                : round.index === i
-                  ? "current"
-                  : ""
-            }
-          />
-        ))}
-      </div>
+      {game?.kind !== "survival" && (
+        <div className="quiz-steps" aria-hidden>
+          {round.questions.map((_, i) => (
+            <i
+              key={i}
+              className={
+                round.answers[i]
+                  ? round.answers[i].correct
+                    ? "right"
+                    : "wrong"
+                  : round.index === i
+                    ? "current"
+                    : ""
+              }
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
 
-export function Quiz({ atlas, round, setRound, pick, next, exit }: QuizProps) {
+export function Quiz({
+  atlas,
+  round,
+  setRound,
+  pick,
+  page,
+  navigate,
+  conquered,
+  temporary,
+  inspected,
+  exit,
+}: QuizProps) {
   const [settings, change] = useState(defaults);
   const countries = atlas.catalog.countries;
-  const start = (mode: Mode) => setRound(newRound(countries, mode, settings));
+  const total = useMemo(() => countries.filter((c) => c.unMember).length, [countries]);
+  const openMap = () => navigate("conquest");
+  const playRemaining = () =>
+    conquered.size === total
+      ? navigate("quiz")
+      : navigate("quiz", remainingRound(countries, conquered));
+  const start = (mode: Mode | "daily" | "survival" | "conquest") => {
+    if (mode === "conquest") return openMap();
+    if (mode === "daily") return navigate("daily", dailyRound(countries));
+    if (mode === "survival") return navigate("survival", survivalRound(countries, settings));
+    navigate("quiz", newRound(countries, mode, settings));
+  };
+  useEffect(() => {
+    if (round) return;
+    if (page === "daily") setRound(dailyRound(countries));
+    else if (page === "survival") setRound(survivalRound(countries));
+  }, [page, countries, round, setRound]);
   const question = round?.questions[round.index];
   const result = round?.answers[round.index];
   const [showHint, setShowHint] = useState(false);
@@ -124,44 +198,77 @@ export function Quiz({ atlas, round, setRound, pick, next, exit }: QuizProps) {
   }, [result]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.altKey || e.ctrlKey || e.repeat || !question) return;
-      if (
-        question.kind === "map" &&
-        e.key === "Escape" &&
-        !document.querySelector("dialog[open],.settings-menu")
-      )
-        exit();
-      if (result || !question.options.length || e.isComposing) return;
+      if (e.metaKey || e.altKey || e.ctrlKey || e.repeat) return;
+      if (e.key === "Escape") {
+        if (document.querySelector("dialog[open],.settings-menu")) return;
+        e.preventDefault();
+        if (page === "conquest") navigate("quiz");
+        else if (question?.kind === "map") exit();
+        return;
+      }
+      if (!question || result || !question.options.length || e.isComposing) return;
       const choice = question.options[Number(e.key) - 1];
       if (choice && /^[1-4]$/.test(e.key)) {
         e.preventDefault();
         pick(choice);
       }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [exit, pick, result, question]);
+    // Check overlays before their own Escape handlers dismiss them.
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [exit, pick, result, question, page, navigate]);
 
+  if (page === "conquest")
+    return <ConquestDock {...{ conquered, total, inspected, temporary }} play={playRemaining} />;
+  if (!round && page !== "quiz") return null;
   if (!round)
     return (
       <Sheet title="세계 퀴즈" exit={exit}>
-        <Menu {...{ settings, change, start, countries }} />
+        <Menu {...{ settings, change, start, countries, total }} captured={conquered.size} />
       </Sheet>
     );
 
+  const game = round.challenge;
+  const survival = game?.kind === "survival" ? game : undefined;
+  const next = () => setRound(nextQuestion(round, countries));
   if (!question) {
-    const wrong = round.answers.filter((a) => !a.correct);
+    const wrong = survival ? [] : round.answers.filter((a) => !a.correct);
+    const replay = () => {
+      if (game?.kind === "remaining") return playRemaining();
+      start(game?.kind ?? round.mode);
+    };
     return (
       <Sheet title="퀴즈 결과" exit={exit}>
         <div className="quiz-heading">
           <span className="quiz-emblem">
             <Trophy size={24} />
           </span>
-          <h2>퀴즈 결과</h2>
-          <p className="quiz-score">
-            <b>{round.answers.length - wrong.length}</b> / {round.answers.length}
-          </p>
-          <p>{wrong.length ? "틀린 문제의 정답을 확인해 보세요." : "모두 맞혔어요!"}</p>
+          <h2>
+            {survival ? "서바이벌 종료" : game?.kind === "daily" ? "오늘의 퀴즈 결과" : "퀴즈 결과"}
+          </h2>
+          {survival ? (
+            <>
+              <p className="quiz-score">
+                <b>{survival.score}</b>개 정답
+              </p>
+              <p>
+                목숨 {maxLives}개로 총 {survival.score + maxLives}문제를 풀었어요.
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="quiz-score">
+                <b>{round.answers.length - wrong.length}</b> / {round.answers.length}
+              </p>
+              <p>
+                {game?.kind === "daily"
+                  ? dayLabel(game.day) + " · 매일 한국 시간 자정에 새 문제"
+                  : wrong.length
+                    ? "틀린 문제의 정답을 확인해 보세요."
+                    : "모두 맞혔어요!"}
+              </p>
+            </>
+          )}
         </div>
         {wrong.length > 0 && (
           <div className="review">
@@ -184,17 +291,21 @@ export function Quiz({ atlas, round, setRound, pick, next, exit }: QuizProps) {
             ))}
           </div>
         )}
+        <ConquestLink count={conquered.size} total={total} open={openMap} />
         {wrong.length > 0 && (
-          <button className="quiz-cta" onClick={() => setRound(retryMistakes(round))}>
+          <button className="quiz-cta" onClick={() => navigate("quiz", retryMistakes(round))}>
             <RotateCcw size={17} />
             틀린 문제 다시 풀기
           </button>
         )}
         <div className="quiz-end">
-          <button onClick={() => start(round.mode)}>
-            <RefreshCcw size={16} />한 번 더
-          </button>
-          <button onClick={() => setRound()}>다른 퀴즈</button>
+          {!(game?.kind === "remaining" && conquered.size === total) && (
+            <button onClick={replay}>
+              <RefreshCcw size={16} />
+              {game?.kind === "remaining" ? "계속 정복하기" : "한 번 더"}
+            </button>
+          )}
+          <button onClick={() => navigate("quiz")}>다른 퀴즈</button>
         </div>
       </Sheet>
     );
@@ -203,7 +314,9 @@ export function Quiz({ atlas, round, setRound, pick, next, exit }: QuizProps) {
   const { target, kind } = question;
   const forward = (
     <button className="quiz-cta" ref={nextButton} onClick={next}>
-      {round.index + 1 === round.questions.length ? "결과 보기" : "다음 문제"}
+      {(survival ? survival.lives === 0 : round.index + 1 === round.questions.length)
+        ? "결과 보기"
+        : "다음 문제"}
       <ArrowRight size={18} />
     </button>
   );

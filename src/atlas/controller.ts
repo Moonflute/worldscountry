@@ -116,6 +116,8 @@ export class Controller {
     const changedMode =
       this.selection.mode !== selection.mode ||
       this.selection.quiz !== selection.quiz ||
+      this.selection.prefs.obscured !== selection.prefs.obscured ||
+      !!this.selection.prefs.conquered !== !!selection.prefs.conquered ||
       this.selection.region !== selection.region;
     this.selection = selection;
     this.frame = this.measure();

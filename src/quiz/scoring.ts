@@ -23,10 +23,19 @@ export function answer(round: Round, guess: Guess): Round {
     correct = choice?.code === question.target.code;
   }
   const result = { question, choice, estimate, correct };
-  return { ...round, answers: [...round.answers, result] };
+  let challenge = round.challenge;
+  if (challenge?.kind === "survival") {
+    challenge = {
+      ...challenge,
+      lives: challenge.lives - Number(!correct),
+      score: challenge.score + Number(correct),
+    };
+  }
+  return { ...round, challenge, answers: [...round.answers, result] };
 }
 
 export function advance(round: Round): Round {
   if (!round.answers[round.index]) return round;
-  return { ...round, index: round.index + 1 };
+  const lost = round.challenge?.kind === "survival" && !round.challenge.lives;
+  return { ...round, index: lost ? round.questions.length : round.index + 1 };
 }

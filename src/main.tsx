@@ -8,13 +8,25 @@ import { CountryPanel } from "./components/CountryPanel";
 import { Sources } from "./components/Sources";
 import "@fontsource-variable/manrope";
 import "./style.css";
-import "./quiz/quiz.css";
+
 import { Trophy, X } from "lucide-react";
 import type { Round, Guess } from "./quiz/game";
-import { answer, advance } from "./quiz/scoring";
+import { answer } from "./quiz/scoring";
+import { conquestKey, readConquest } from "./quiz/conquered";
 import { regionViews } from "./quiz/regions";
 
-const Quiz = lazy(() => import("./quiz/Quiz").then((module) => ({ default: module.Quiz })));
+// Deep links load the game code alongside the atlas. Map-only visits defer it.
+const loadQuiz = () => import("./quiz/Quiz").then((module) => ({ default: module.Quiz }));
+const initialQuiz = quizPage() ? loadQuiz() : undefined;
+const Quiz = lazy(() => initialQuiz ?? loadQuiz());
+
+function quizPage() {
+  const key = location.hash.slice(1);
+  return key === "quiz" || key === "daily" || key === "conquest" || key === "survival"
+    ? key
+    : undefined;
+}
+export type QuizPage = NonNullable<ReturnType<typeof quizPage>>;
 
 const storageKey = "world-atlas:saved:v1";
 function savedCountries() {
@@ -35,31 +47,61 @@ function App({ atlas }: { atlas: AtlasData }) {
   };
   const [country, setCountry] = useState(route);
   const [focusId, setFocusId] = useState(0);
-  const [quiz, setQuiz] = useState(location.hash === "#quiz");
+  const [quiz, setQuiz] = useState<QuizPage | undefined>(quizPage);
+  const [conquered, setConquered] = useState(() => readConquest(catalog));
+  const [inspected, inspect] = useState<Country>();
+  const conquest = quiz === "conquest";
   const [round, setRound] = useState<Round>();
   const activeQuestion = round?.questions[round.index];
-  const mapQuiz = quiz && activeQuestion?.kind === "map";
+  const mapQuiz = !!quiz && activeQuestion?.kind === "map";
   const answered = !!(round && round.answers[round.index]);
   const openQuiz = () => {
     history.pushState(null, "", "#quiz");
-    setQuiz(true);
+    setQuiz("quiz");
     setRound(undefined);
   };
   const exit = () => {
     history.replaceState(null, "", "#" + (country?.code ?? "world"));
-    setQuiz(false);
+    setQuiz(undefined);
     setRound(undefined);
     setFocusId((id) => id + 1);
   };
   const pick = useCallback((choice: Guess) => {
     setRound((r) => (r ? answer(r, choice) : r));
   }, []);
-  const next = () => {
-    setRound((r) => (r ? advance(r) : r));
+  const navigate = (page: QuizPage, next?: Round) => {
+    if (location.hash !== "#" + page) history.replaceState(null, "", "#" + page);
+    setQuiz(page);
+    setRound(next);
+    inspect(undefined);
   };
+
   const [saved, setSaved] = useState(savedCountries);
   const [sources, setSources] = useState(false);
   const [temporary, setTemporary] = useState(false);
+
+  const result = round?.answers[round.index];
+  useEffect(() => {
+    if (!result?.correct) return;
+    const code = result.question.target.code;
+    if (conquered.has(code)) return;
+    const next = new Set(conquered);
+    for (const other of readConquest(catalog)) next.add(other);
+    next.add(code);
+    setConquered(next);
+    try {
+      localStorage.setItem(conquestKey, JSON.stringify([...next].sort()));
+    } catch {
+      setTemporary(true);
+    }
+  }, [result, conquered, catalog]);
+  useEffect(() => {
+    const update = (event: StorageEvent) => {
+      if (event.key === conquestKey || event.key === null) setConquered(readConquest(catalog));
+    };
+    window.addEventListener("storage", update);
+    return () => window.removeEventListener("storage", update);
+  }, [catalog]);
 
   const choose = useCallback((next?: Country) => {
     const hash = "#" + (next?.code ?? "world");
@@ -70,18 +112,23 @@ function App({ atlas }: { atlas: AtlasData }) {
 
   useEffect(() => {
     const pop = () => {
-      setQuiz(location.hash === "#quiz");
+      const page = quizPage();
+      setQuiz(page);
+      inspect(undefined);
       setRound(undefined);
-      if (location.hash !== "#quiz") setCountry(route());
+      if (!page) setCountry(route());
       setFocusId((id) => id + 1);
     };
     window.addEventListener("hashchange", pop);
     return () => window.removeEventListener("hashchange", pop);
   }, [catalog]);
 
+  const title = quiz
+    ? { quiz: "세계 퀴즈", conquest: "정복 지도", daily: "오늘의 퀴즈", survival: "서바이벌" }[quiz]
+    : (country?.name ?? "세계 지도");
   useEffect(() => {
-    document.title = (quiz ? "세계 퀴즈" : country ? country.name : "세계 지도") + " · World Atlas";
-  }, [country, quiz]);
+    document.title = title + " · World Atlas";
+  }, [title]);
 
   function toggle() {
     if (!country) return;
@@ -102,11 +149,21 @@ function App({ atlas }: { atlas: AtlasData }) {
         <header className="playing-header">
           <div>
             <Trophy size={21} />
-            세계 퀴즈
+            {title}
           </div>
+          {conquest && (
+            <button className="back-to-quiz" onClick={() => navigate("quiz")}>
+              퀴즈로
+            </button>
+          )}
           {round && (
             <span>
-              맞힌 문제 <b>{round.answers.filter((a) => a.correct).length}</b>
+              맞힌 문제{" "}
+              <b>
+                {round.challenge?.kind === "survival"
+                  ? round.challenge.score
+                  : round.answers.filter((a) => a.correct).length}
+              </b>
             </span>
           )}
           <button onClick={exit}>
@@ -123,18 +180,23 @@ function App({ atlas }: { atlas: AtlasData }) {
           saved={saved.flatMap((id) => catalog.byCode.get(id) ?? [])}
         />
       )}
-      <main className={mapQuiz ? "map-quiz" : ""}>
+      <main className={mapQuiz ? "map-quiz" : conquest ? "conquest" : ""}>
         <MapView
           {...{ atlas, clear, focusId, showSources }}
           country={quiz ? (mapQuiz && answered ? activeQuestion.target : undefined) : country}
           quiz={mapQuiz}
+          obscured={!!quiz && !conquest && !mapQuiz}
           region={mapQuiz && round ? regionViews[round.continent] : undefined}
-          locked={quiz && (!mapQuiz || answered)}
-          choose={mapQuiz ? pick : choose}
+          conquered={conquest ? conquered : undefined}
+          locked={!!quiz && !conquest && (!mapQuiz || answered)}
+          choose={conquest ? inspect : mapQuiz ? pick : choose}
         />
         {quiz && (
           <Suspense fallback={null}>
-            <Quiz {...{ atlas, round, pick, setRound, next, exit }} />
+            <Quiz
+              {...{ atlas, round, pick, setRound, navigate, exit, conquered, inspected, temporary }}
+              page={quiz}
+            />
           </Suspense>
         )}
         {!quiz && country && (
@@ -149,7 +211,7 @@ function App({ atlas }: { atlas: AtlasData }) {
             neighbors={catalog.neighbors(country)}
           />
         )}
-        {temporary && (
+        {temporary && !quiz && (
           <button className="notice" onClick={() => setTemporary(false)}>
             브라우저 설정으로 이 탭에서만 저장됩니다. ×
           </button>

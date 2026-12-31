@@ -9,6 +9,8 @@ import { useDismiss } from "./useDismiss";
 
 interface MapProps {
   quiz?: boolean;
+  obscured?: boolean;
+  conquered?: ReadonlySet<string>;
   region?: RegionView;
   locked?: boolean;
   atlas: AtlasData;
@@ -27,6 +29,8 @@ export function MapView({
   focusId,
   showSources,
   quiz = false,
+  obscured = false,
+  conquered,
   region,
   locked = false,
 }: MapProps) {
@@ -49,7 +53,16 @@ export function MapView({
   const [mode, setMode] = useState<Mode>("map");
   const [options, setPrefs] = useState(defaults);
   const [satellite, setSatellite] = useState({ map: false, globe: true });
-  const prefs = { ...options, names: options.names && !quiz, satellite: satellite[mode] };
+  // The dialog backdrop needs only the lightweight vector overview.
+  const prefs = {
+    ...options,
+    terrain: options.terrain && !conquered && !obscured,
+    names: options.names && !quiz && !obscured,
+    grid: options.grid && !obscured,
+    satellite: satellite[mode],
+    conquered,
+    obscured,
+  };
   const [open, setOpen] = useState(false);
   const settings = useDismiss(open, () => setOpen(false));
   const previousFocus = useRef(focusId);
@@ -79,7 +92,7 @@ export function MapView({
       focusId !== previousFocus.current,
     );
     previousFocus.current = focusId;
-  }, [country, mode, options, satellite, quiz, region, focusId]);
+  }, [country, mode, options, satellite, quiz, region, focusId, conquered, obscured]);
 
   return (
     <section
@@ -150,7 +163,12 @@ export function MapView({
             <div className="settings-menu">
               <strong>지도 설정</strong>
               {(["terrain", "satellite", "names", "grid"] as const)
-                .filter((k) => !(quiz && k === "names") && (k !== "satellite" || prefs.terrain))
+                .filter(
+                  (k) =>
+                    !(quiz && k === "names") &&
+                    !(conquered && k === "terrain") &&
+                    (k !== "satellite" || prefs.terrain),
+                )
                 .map((k) => (
                   <button
                     key={k}
@@ -184,14 +202,16 @@ export function MapView({
             <Minus />
           </button>
         </div>
-        <button
-          title="선택 위치로 돌아가기"
-          aria-label="선택 위치로 돌아가기"
-          className="tool"
-          onClick={() => controller.current?.reset()}
-        >
-          <LocateFixed />
-        </button>
+        {!conquered && (
+          <button
+            title="선택 위치로 돌아가기"
+            aria-label="선택 위치로 돌아가기"
+            className="tool"
+            onClick={() => controller.current?.reset()}
+          >
+            <LocateFixed />
+          </button>
+        )}
         <button
           title="세계 전체 보기"
           aria-label="세계 전체 보기"
