@@ -11,7 +11,9 @@ import {
   metricNames,
   parseEstimate,
   referenceYear,
-  tolerance,
+  percentDifference,
+  percentText,
+  tolerances,
   units,
   type Metric,
 } from "./metrics";
@@ -22,8 +24,25 @@ const prompts = {
   gdp: "명목 GDP가 더 큰 나라는?",
   area: "면적이 더 넓은 나라는?",
 };
-export function NumericPrompt({ question }: { question: NumericQuestion }) {
-  const { kind, metric, target } = question;
+export function NumericPrompt({
+  question,
+  answered,
+}: {
+  question: NumericQuestion;
+  answered: boolean;
+}) {
+  const { kind, metric, target, difficulty } = question;
+  const basis = metric === "area" ? "전체 면적" : referenceYear + "년";
+  let detail = "";
+  if (kind === "estimate") {
+    detail = "오차 ±" + tolerances[difficulty] + "% 이내면 정답";
+  } else if (answered) {
+    const other = question.options.find((c) => c !== target)!;
+    detail =
+      "큰 값 기준 " +
+      percentText(percentDifference(metricValue(other, metric), metricValue(target, metric))) +
+      " 차이";
+  }
   return (
     <>
       <h2>
@@ -34,13 +53,8 @@ export function NumericPrompt({ question }: { question: NumericQuestion }) {
             : metricNames[metric] + (metric === "area" ? "은" : "는") + " 얼마일까요?"}
       </h2>
       <p className="stat-subtitle">
-        {metric !== "area" && referenceYear + "년 기준"}
-        {metric !== "area" && kind === "estimate" && " · "}
-        {kind === "estimate"
-          ? "오차 ±" + tolerance + "% 이내면 정답"
-          : metric === "area"
-            ? "전체 면적 기준"
-            : ""}
+        {basis}
+        {detail && " · " + detail}
       </p>
       {kind === "estimate" && (
         <div className="capital-target numeric-target">
@@ -110,7 +124,7 @@ export function EstimateResult({ question, result }: { question: NumericQuestion
   const { estimate, correct } = result;
   // Show both values and the interval on the same scale. Only the display
   // is rounded. Grading uses the original USD, person or km² figure.
-  const { divisor, unit, low, high } = answerRange(actual, metric);
+  const { divisor, unit, low, high } = answerRange(actual, metric, question.difficulty);
   const display = (n: number) => number(n / divisor) + unit;
   return (
     <div className="estimate-result" role="status">
@@ -118,7 +132,9 @@ export function EstimateResult({ question, result }: { question: NumericQuestion
         {correct ? <CircleCheck /> : <CircleX />}
         {estimate === null
           ? "건너뛰었어요"
-          : (correct ? "정답이에요!" : "아쉬워요!") + " · 오차 " + errorText(estimate, actual)}
+          : (correct ? "정답이에요!" : "아쉬워요!") +
+            " · 오차 " +
+            errorText(estimate, actual, question.difficulty)}
       </div>
       <dl>
         {estimate !== null && (

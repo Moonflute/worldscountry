@@ -1,6 +1,6 @@
-import { difficultyOf, type Difficulty } from "../data/difficulty.ts";
+import { difficultyOf, levels, type Difficulty } from "../data/difficulty.ts";
 import type { Country } from "../data/catalog.ts";
-import { metrics, metricValue, type Metric } from "./metrics.ts";
+import { metrics, metricValue, percentDifference, type Metric } from "./metrics.ts";
 
 export const continents = [
   "전 세계",
@@ -21,9 +21,13 @@ export interface Settings {
   metric: Metric;
 }
 export const defaults: Settings = { continent: "전 세계", difficulty: "전체", metric: "population" };
-type Topic =
-  { kind: "flag" | "capital" | "shape" | "map" } | { kind: "compare" | "estimate"; metric: Metric };
-export type Question = Topic & { target: Country; options: Country[] };
+type BasicTopic = { kind: "flag" | "capital" | "shape" | "map" };
+type NumericTopic = { kind: "compare"; metric: Metric } | { kind: "estimate"; metric: Metric };
+type Topic = BasicTopic | NumericTopic;
+export type Question = (BasicTopic | (NumericTopic & { difficulty: Difficulty })) & {
+  target: Country;
+  options: Country[];
+};
 export type Guess = Country | number | null;
 export type Answer = {
   question: Question;
@@ -118,14 +122,54 @@ export function questionCount(pool: Country[], mode: Mode, metric: Metric) {
   return Math.min(roundLength, poolFor(pool, topic(mode, metric)).targets.length);
 }
 
-function makeQuestion(pool: Country[], item: Topic, target: Country): Question {
-  if (item.kind === "map" || item.kind === "estimate") return { ...item, target, options: [] };
-  if (item.kind === "compare") {
-    const value = metricValue(target, item.metric);
-    const smaller = pool.filter((c) => metricValue(c, item.metric) < value);
-    const other = smaller[Math.floor(Math.random() * smaller.length)];
-    return { ...item, target, options: shuffle([target, other]) };
+// Gap as a percentage of the larger number, independent of the metric's units.
+const comparisonBands: Record<Difficulty, [number, number]> = {
+  하: [50, 100],
+  중: [20, 40],
+  상: [0, 10],
+};
+
+function comparison(
+  pool: Country[],
+  available: Country[],
+  metric: Metric,
+  difficulty: Difficulty,
+): Question {
+  const [min, max] = comparisonBands[difficulty];
+  const rivals = shuffle(pool);
+  let best: [Country, Country] | undefined;
+  let distance = Infinity;
+  // Choose both sides together. A random winner alone might have no close
+  // rival, even when another valid pair falls squarely inside the band.
+  search: for (const target of shuffle(available)) {
+    const larger = metricValue(target, metric);
+    for (const rival of rivals) {
+      const smaller = metricValue(rival, metric);
+      if (smaller >= larger) continue;
+      const gap = percentDifference(smaller, larger);
+      const miss = Math.max(0, min - gap, gap - max);
+      if (miss >= distance) continue;
+      distance = miss;
+      best = [target, rival];
+      if (miss === 0) break search;
+    }
   }
+  // A short continental round may only have a single pair left.
+  if (!best) throw new Error("No smaller comparison opponent");
+  return { kind: "compare", metric, difficulty, target: best[0], options: shuffle(best) };
+}
+
+function makeQuestion(
+  pool: Country[],
+  item: Exclude<Topic, { kind: "compare" }>,
+  target: Country,
+): Question {
+  if (item.kind === "estimate") {
+    const difficulty = difficultyOf(target.code);
+    if (!difficulty) throw new Error("Missing quiz group for " + target.code);
+    return { ...item, difficulty, target, options: [] };
+  }
+  if (item.kind === "map") return { ...item, target, options: [] };
   const options = [target];
   const taken = new Set([optionText(item.kind, target)]);
   for (const other of shuffle(pool)) {
@@ -146,6 +190,8 @@ export function newRound(countries: Country[], mode: Mode, settings: Settings = 
       ? [...shuffle(kinds), ...shuffle(kinds)].slice(0, length)
       : Array<Kind>(length).fill(mode);
   const metricOrder = shuffle(metrics);
+  const comparisonOrder = settings.difficulty === "전체" ? shuffle(levels) : [settings.difficulty];
+  let comparisonIndex = 0;
   let metricIndex = 0;
   const pools = new Map<string, ReturnType<typeof poolFor>>();
   const questions: Question[] = [];
@@ -164,23 +210,27 @@ export function newRound(countries: Country[], mode: Mode, settings: Settings = 
       return { item, ...pools.get(key)! };
     })
     .sort((a, b) => a.targets.length - b.targets.length);
-  for (const { item, targets, pool } of slots) {
-    const available = targets.filter((c) => !used.has(c.code));
+  for (const slot of slots) {
+    let { item, pool } = slot;
+    let available = slot.targets.filter((c) => !used.has(c.code));
     if (!available.length) {
       if (mode !== "mixed") continue;
       // A narrow filter may exhaust the same restricted pool twice.
-      const remaining = scoped.find((c) => !used.has(c.code));
-      if (remaining) {
-        used.add(remaining.code);
-        const fallback =
-          scoped.length > 1 ? topic("flag", settings.metric) : topic("estimate", settings.metric);
-        questions.push(makeQuestion(scoped, fallback, remaining));
-      }
-      continue;
+      pool = scoped;
+      available = scoped.filter((c) => !used.has(c.code));
+      item = topic(scoped.length > 1 ? "flag" : "estimate", settings.metric);
     }
-    const target = available[Math.floor(Math.random() * available.length)];
-    used.add(target.code);
-    questions.push(makeQuestion(pool, item, target));
+    const question =
+      item.kind === "compare"
+        ? comparison(
+            pool,
+            available,
+            item.metric,
+            comparisonOrder[comparisonIndex++ % comparisonOrder.length],
+          )
+        : makeQuestion(pool, item, available[Math.floor(Math.random() * available.length)]);
+    used.add(question.target.code);
+    questions.push(question);
   }
   return { ...settings, mode, questions: shuffle(questions), index: 0, answers: [] };
 }

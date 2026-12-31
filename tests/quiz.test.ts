@@ -26,6 +26,8 @@ import {
   metricValue,
   valueLabel,
   parseEstimate,
+  percentText,
+  tolerances,
   withinTolerance,
 } from "../src/quiz/metrics.ts";
 import { silhouette } from "../src/quiz/silhouette.ts";
@@ -95,6 +97,7 @@ for (const mode of Object.keys(titles) as Mode[]) {
           if (q.kind === "map") assert.ok(q.target.areaKm2 >= 50000);
           if (q.kind === "capital") assert.ok(q.options.every((c) => c.capitals.length === 1));
           if ("metric" in q && mode !== "mixed") assert.equal(q.metric, metric);
+          if (q.kind === "estimate") assert.equal(q.difficulty, difficultyOf(q.target.code));
           if (q.kind === "compare") {
             const other = q.options.find((c) => c !== q.target)!;
             assert.ok(metricValue(q.target, q.metric) > metricValue(other, q.metric));
@@ -149,6 +152,7 @@ test("difficulty and continent both apply to targets, distractors, and pairs eve
                 label,
               );
             }
+            if ("metric" in q) assert.equal(q.difficulty, difficulty);
             if (q.kind === "map" && !eligible(q.target, "map")) {
               assert.ok(q.target.areaKm2 >= 10000 && !scope.some((c) => eligible(c, "map")), label);
             } else assert.ok(eligible(q.target, q.kind, "metric" in q ? q.metric : metric), label);
@@ -208,30 +212,76 @@ test("retry preserves the original metric, pair, scope, and skipped shape", () =
     const original = wrong.find((a) => a.question.target === q.target)!.question;
     assert.equal(q.kind, original.kind);
     assert.deepEqual(new Set(q.options), new Set(original.options));
-    if ("metric" in q) assert.ok("metric" in original && q.metric === original.metric);
+    if ("metric" in q) {
+      assert.ok("metric" in original);
+      assert.equal(q.metric, original.metric);
+      assert.equal(q.difficulty, original.difficulty);
+    }
+  }
+});
+
+test("each level accepts both boundaries and distinguishes rounded near misses", () => {
+  assert.deepEqual(tolerances, { 하: 30, 중: 20, 상: 10 });
+  for (const level of levels) {
+    const margin = tolerances[level] / 100;
+    for (const actual of [2.02, 100, 10300000, 2991024140213.88]) {
+      for (const sign of [-1, 1]) {
+        assert.ok(withinTolerance(actual * (1 + sign * margin), actual, level));
+        assert.ok(!withinTolerance(actual * (1 + sign * (margin + 0.000001)), actual, level));
+      }
+    }
+    const limit = 10000 + tolerances[level] * 100;
+    assert.equal(errorText(limit, 10000, level), tolerances[level] + "%");
+    assert.equal(errorText(limit + 1, 10000, level), tolerances[level] + "% 초과");
+    const range = answerRange(10000, "population", level);
+    assert.equal(range.low, 20000 - limit);
+    assert.equal(range.high, limit);
   }
 });
 
 test("all displayed estimate ranges have accepted endpoints", () => {
-  for (const metric of metrics)
-    for (const c of countries.filter((c) => eligible(c, "estimate", metric))) {
-      const actual = metricValue(c, metric);
-      const { low, high, divisor } = answerRange(actual, metric);
-      assert.ok(low < actual && actual < high);
-      for (const n of [low, high]) {
-        const typed = Number((n / divisor).toFixed(2)) * divisor;
-        assert.ok(withinTolerance(typed, actual), c.code + " " + metric);
+  for (const difficulty of levels)
+    for (const metric of metrics)
+      for (const c of countries.filter((c) => eligible(c, "estimate", metric))) {
+        const actual = metricValue(c, metric);
+        const { low, high, divisor } = answerRange(actual, metric, difficulty);
+        assert.ok(low < actual && actual < high);
+        for (const n of [low, high]) {
+          const typed = Number((n / divisor).toFixed(2)) * divisor;
+          assert.ok(withinTolerance(typed, actual, difficulty), c.code + " " + metric);
+        }
+      }
+});
+
+test("estimate scoring follows the country level in every round and on retry", () => {
+  for (const difficulty of ["전체", ...levels] as const)
+    for (const metric of metrics) {
+      const settings = { continent: "전 세계" as const, difficulty, metric };
+      let round = newRound(countries, "estimate", settings);
+      for (const q of round.questions) {
+        assert.ok(q.kind === "estimate");
+        assert.equal(q.difficulty, difficultyOf(q.target.code));
+        const actual = metricValue(q.target, metric);
+        for (const error of [5, 15, 25, 35]) {
+          const guess = actual * (1 + error / 100);
+          const attempt = answer(round, metric === "population" ? Math.round(guess) : guess);
+          assert.equal(attempt.answers[round.index].correct, error < tolerances[q.difficulty]);
+        }
+        round = advance(answer(round, null));
+      }
+      const retry = retryMistakes(round);
+      assert.deepEqual(
+        new Set(retry.questions.map((q) => q.target)),
+        new Set(round.questions.map((q) => q.target)),
+      );
+      for (const q of retry.questions) {
+        assert.ok(q.kind === "estimate");
+        assert.equal(q.difficulty, difficultyOf(q.target.code));
       }
     }
 });
 
-test("both 10% endpoints count, guesses outside the band do not", () => {
-  for (const actual of [2.02, 100, 10300000, 2991024140213.88]) {
-    for (const ratio of [0.9, 1, 1.1]) assert.ok(withinTolerance(actual * ratio, actual));
-    for (const ratio of [0.899999, 1.100001]) assert.ok(!withinTolerance(actual * ratio, actual));
-  }
-  assert.equal(errorText(11001, 10000), "10% 초과");
-  assert.equal(errorText(9000, 10000), "10%");
+test("invalid guesses do not advance a question", () => {
   const round = newRound(countries, "estimate");
   for (const invalid of [0, NaN, -100, 1.5, Infinity, countries[0]])
     assert.equal(answer(round, invalid), round);
@@ -252,6 +302,65 @@ test("decimal and grouped guesses convert to people, current USD or square km", 
     assert.equal(parseEstimate(invalid, "population", 0), null, invalid);
   }
   assert.equal(parseEstimate("1", "area", 8), null);
+});
+
+test("whole-world comparisons stay in the requested gap bands and mix levels evenly", () => {
+  const bands = { 하: [50, 100], 중: [20, 40], 상: [0, 10] };
+  for (const metric of metrics)
+    for (const difficulty of ["전체", ...levels] as const) {
+      const { questions } = newRound(countries, "compare", {
+        continent: "전 세계",
+        difficulty,
+        metric,
+      });
+      const counts = { 하: 0, 중: 0, 상: 0 };
+      for (const q of questions) {
+        assert.ok(q.kind === "compare");
+        counts[q.difficulty]++;
+        const larger = metricValue(q.target, metric);
+        const other = metricValue(
+          q.options.find((c) => c !== q.target)!,
+          metric,
+        );
+        const gap = (100 * (larger - other)) / larger;
+        const [min, max] = bands[q.difficulty];
+        assert.ok(gap > 0 && gap >= min && gap <= max, [q.difficulty, metric, gap].join(" "));
+      }
+      if (difficulty === "전체") assert.deepEqual(Object.values(counts).sort(), [3, 3, 4]);
+      else assert.equal(counts[difficulty], 10);
+    }
+});
+
+test("when hard pairs are scarce, take the closest remaining relative gap without reusing a winner", () => {
+  const values = [10, 20, 25, 30, 36, 45, 55, 67, 82, 100, 120, 150];
+  const smallPool = countries
+    .filter((c) => c.unMember && difficultyOf(c.code) === "상")
+    .slice(0, values.length)
+    .map((c, i) => ({ ...c, areaKm2: values[i] }));
+  const { questions } = newRound(smallPool, "compare", {
+    continent: "전 세계",
+    difficulty: "상",
+    metric: "area",
+  });
+  // Every gap exceeds 10%. Of the 11 possible winners, 20 has the worst
+  // relative gap (50%) despite an absolute difference of only 10.
+  assert.deepEqual(
+    questions.map((q) => q.target.areaKm2).sort((a, b) => a - b),
+    values.slice(2),
+  );
+  for (const q of questions) {
+    const rival = q.options.find((c) => c !== q.target)!;
+    assert.equal(
+      rival.areaKm2,
+      Math.max(...smallPool.filter((c) => c.areaKm2 < q.target.areaKm2).map((c) => c.areaKm2)),
+    );
+  }
+});
+
+test("rounding comparison gaps never implies a tie or a zero-valued country", () => {
+  assert.equal(percentText(0.035), "0.1% 미만");
+  assert.equal(percentText(99.996), "99.9% 초과");
+  assert.equal(percentText(100), "100%");
 });
 
 test("comparisons reject ties, missing records and mismatched years", () => {

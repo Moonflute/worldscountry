@@ -11,7 +11,11 @@ export function answer(round: Round, guess: Guess): Round {
     if (choice) return round;
     if (estimate !== null) {
       if (!validEstimate(estimate, question.metric)) return round;
-      correct = withinTolerance(estimate, metricValue(question.target, question.metric));
+      correct = withinTolerance(
+        estimate,
+        metricValue(question.target, question.metric),
+        question.difficulty,
+      );
     }
   } else {
     if (estimate !== null) return round;

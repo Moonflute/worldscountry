@@ -74,13 +74,15 @@ function Sheet({ exit, children, title }: { exit: () => void; children: ReactNod
 }
 
 function Progress({ round }: { round: Round }) {
+  const question = round.questions[round.index];
+  const difficulty = "difficulty" in question ? question.difficulty : round.difficulty;
   return (
     <div className="quiz-progress">
       <div className="quiz-kicker">
         <span>
-          {titles[round.questions[round.index].kind]}
+          {titles[question.kind]}
           {round.continent !== "전 세계" && <small> · {round.continent}</small>}
-          {round.difficulty !== "전체" && <small> · {round.difficulty}</small>}
+          {difficulty !== "전체" && <small> · {difficulty}</small>}
         </span>
         <span>
           <b>{round.index + 1}</b> / {round.questions.length}
@@ -273,7 +275,7 @@ export function Quiz({ atlas, round, setRound, pick, next, exit }: QuizProps) {
             <Outline country={target} borders={atlas.borders} />
           </>
         ) : kind === "compare" || kind === "estimate" ? (
-          <NumericPrompt question={question} />
+          <NumericPrompt question={question} answered={!!result} />
         ) : (
           <>
             <h2>이 나라의 수도는 어디일까요?</h2>

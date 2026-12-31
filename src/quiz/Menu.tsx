@@ -23,7 +23,7 @@ import {
   type Mode,
   type Settings,
 } from "./game";
-import { metrics, metricNames, tolerance } from "./metrics";
+import { metrics, metricNames, tolerances } from "./metrics";
 
 const filters = ["전체", ...levels] as const;
 const modes = [
@@ -73,6 +73,7 @@ export function Menu({ countries, settings, change, start }: Props) {
   const count = (mode: Mode) => questionCount(scope, mode, metric);
   const comparison = count("compare"),
     estimates = count("estimate");
+  const margin = difficulty === "전체" ? tolerances.상 + "~" + tolerances.하 : tolerances[difficulty];
   const metricLabel = metric === "gdp" ? "GDP" : metricNames[metric];
   return (
     <>
@@ -185,7 +186,12 @@ export function Menu({ countries, settings, change, start }: Props) {
                 <span>
                   {metricLabel} 맞히기
                   <small>
-                    ±{tolerance}%{estimates < roundLength ? " · " + estimates + "문제" : " 이내"}
+                    ±{margin}%
+                    {estimates < roundLength
+                      ? " · " + estimates + "문제"
+                      : difficulty === "전체"
+                        ? ""
+                        : " 이내"}
                   </small>
                 </span>
               </button>
