@@ -85,7 +85,12 @@ export class Controller {
     canvas.addEventListener("pointercancel", this.up);
     canvas.addEventListener("keydown", this.key);
     this.refresh();
-    document.fonts.ready.then(this.refresh);
+    document.fonts.ready.then(() => {
+      if (!this.stopped) {
+        this.measureControls();
+        this.refresh();
+      }
+    });
   }
 
   dispose() {
@@ -103,7 +108,29 @@ export class Controller {
     this.canvas.removeEventListener("keydown", this.key);
   }
 
+  // Reserve the actual space occupied by the current layout, including the
+  // legend. Avoid querying layout during drag, rotation or zoom frames.
+  private measureControls() {
+    const boxes = this.renderer.controls;
+    boxes.length = 0;
+    if (!this.selection.prefs.names) return;
+    const origin = this.canvas.getBoundingClientRect();
+    const controls = this.canvas.parentElement!.querySelectorAll(
+      ".north,.modes,.period-tag,.thematic label,.map-key,.map-info,.controls,.settings-menu",
+    );
+    for (const el of controls) {
+      const rect = el.getBoundingClientRect();
+      if (!rect.width || !rect.height) continue;
+      boxes.push({
+        x: rect.left - origin.left + rect.width / 2,
+        y: rect.top - origin.top + rect.height / 2,
+        w: rect.width + 15,
+        h: rect.height + 12,
+      });
+    }
+  }
   private measure() {
+    this.measureControls();
     return frame(this.canvas.clientWidth, this.canvas.clientHeight, false);
   }
 

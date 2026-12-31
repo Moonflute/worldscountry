@@ -31,6 +31,7 @@ export class Renderer {
   private light?: HTMLCanvasElement;
   private rivers?: Path2D;
   private ctx: CanvasRenderingContext2D;
+  controls: LabelArea[] = [];
   private names: LabelArea[] = [];
   private project: (point: Coordinates) => Coordinates | null = () => null;
   private invert: (point: Coordinates) => Coordinates | null = () => null;
@@ -330,7 +331,7 @@ export class Renderer {
           : Math.min(f.width * 0.17, 84) + active.name.length * 16 + 53) <
         f.width
     );
-    this.names = [];
+    this.names = prefs.names ? this.controls.slice() : [];
     if (prefs.conquered?.size) {
       // Keep small islands and city-states visible at world scale.
       const radius = Math.min(3.4, 1.8 + density * 0.4);

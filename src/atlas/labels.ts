@@ -102,14 +102,6 @@ export function labels(
       Math.hypot(Math.abs(x - frame.x) + w / 2, Math.abs(y - frame.y) + h / 2) > globeRadius * 0.96
     )
       return;
-    if (!compact && (x - w / 2 < 370 || x + w / 2 > frame.width - 86) && y - h / 2 < 76) return;
-    if (
-      x + w / 2 > frame.width - (compact ? 61 : 85) &&
-      y + h / 2 > frame.height - (compact ? 215 : 265)
-    )
-      return;
-    if (compact && y + h / 2 > frame.height - 40) return;
-    if (compact && y - h / 2 < 59) return;
     if (x < w / 2 || y < h / 2 || x + w / 2 > frame.width || y + h / 2 > frame.height) return;
     if (boxes.some((b) => Math.abs(x - b.x) < (w + b.w) / 2 && Math.abs(y - b.y) < (h + b.h) / 2))
       return;

@@ -110,7 +110,20 @@ export function MapView({
       focusId !== previousFocus.current,
     );
     previousFocus.current = focusId;
-  }, [country, mode, options, satellite, quiz, region, focusId, conquered, obscured, reader, fills]);
+  }, [
+    country,
+    mode,
+    options,
+    satellite,
+    quiz,
+    region,
+    focusId,
+    conquered,
+    obscured,
+    reader,
+    fills,
+    open,
+  ]);
 
   return (
     <section
