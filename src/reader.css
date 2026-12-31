@@ -609,13 +609,41 @@ header .launch-quiz:hover {
 .peek {
   display: none;
 }
+.figure-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px var(--panel-pad) 0;
+}
+.figure-heading h2 {
+  font-size: 14px;
+  font-weight: 700;
+}
+.figure-heading label {
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+  gap: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 550;
+  color: #405b70;
+}
+.figure-heading input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
 .figures {
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
-  align-items: center;
-  padding: 23px calc(var(--panel-pad) * 0.5) 20px;
+  align-items: stretch;
+  padding: 7px calc(var(--panel-pad) * 0.5) 13px;
 }
 .figures button {
+  justify-content: flex-start;
   flex-direction: column;
   gap: 4px;
   color: #647484;

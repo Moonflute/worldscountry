@@ -2,17 +2,10 @@ import type { Difficulty } from "../data/difficulty.ts";
 import type { Country } from "../data/catalog.ts";
 import { money, number } from "../data/format.ts";
 
-export const metrics = ["population", "gdp", "area"] as const;
-export type Metric = (typeof metrics)[number];
-export const metricNames = { population: "인구", gdp: "명목 GDP", area: "면적" };
-export const referenceYear = 2024;
-export const tolerances = { 하: 30, 중: 20, 상: 10 } as const satisfies Record<Difficulty, number>;
+import { metricValue, type Metric } from "../data/rankings.ts";
+export { metrics, metricNames, referenceYear, metricValue, type Metric } from "../data/rankings.ts";
 
-export function metricValue(c: Country, metric: Metric) {
-  if (metric === "area") return c.areaKm2;
-  const stat = metric === "population" ? c.population : c.economy.gdp;
-  return stat?.year === referenceYear ? stat.value : NaN;
-}
+export const tolerances = { 하: 30, 중: 20, 상: 10 } as const satisfies Record<Difficulty, number>;
 
 export const rawUnits = { population: "명", gdp: " 달러", area: " km²" };
 export function raw(metric: Metric, value: number) {

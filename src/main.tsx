@@ -33,6 +33,15 @@ function quizPage() {
 }
 export type QuizPage = NonNullable<ReturnType<typeof quizPage>>;
 
+const rankKey = "world-atlas:show-ranks:v1";
+function readRankPreference() {
+  try {
+    return localStorage.getItem(rankKey) !== "false";
+  } catch {
+    return true;
+  }
+}
+
 const storageKey = "world-atlas:saved:v1";
 function savedCountries() {
   try {
@@ -83,6 +92,15 @@ function App({ atlas }: { atlas: AtlasData }) {
   };
 
   const [saved, setSaved] = useState(savedCountries);
+  const [showRanks, setShowRanks] = useState(readRankPreference);
+  function changeRanks(checked: boolean) {
+    setShowRanks(checked);
+    try {
+      localStorage.setItem(rankKey, String(checked));
+    } catch {
+      setTemporary(true);
+    }
+  }
   const [sources, setSources] = useState(false);
   const [temporary, setTemporary] = useState(false);
 
@@ -103,6 +121,7 @@ function App({ atlas }: { atlas: AtlasData }) {
   }, [result, conquered, catalog]);
   useEffect(() => {
     const update = (event: StorageEvent) => {
+      if (event.key === rankKey || event.key === null) setShowRanks(readRankPreference());
       if (event.key === conquestKey || event.key === null) setConquered(readConquest(catalog));
     };
     window.addEventListener("storage", update);
@@ -242,6 +261,8 @@ function App({ atlas }: { atlas: AtlasData }) {
             choose={choose}
             clear={clear}
             toggle={toggle}
+            showRanks={showRanks}
+            changeRanks={changeRanks}
             showSources={showSources}
             saved={saved.includes(country.code)}
             neighbors={catalog.neighbors(country)}

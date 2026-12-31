@@ -37,7 +37,8 @@ const { countries, byCode } = createCatalog(
   JSON.parse(readFileSync("public/data/countries.json", "utf8")),
 );
 const borders: Borders = JSON.parse(readFileSync("public/data/boundaries.json", "utf8"));
-const correct = (q: Question) => (q.kind === "estimate" ? metricValue(q.target, q.metric) : q.target);
+const correct = (q: Question) =>
+  q.kind === "estimate" ? metricValue(q.target, q.metric) : q.kind === "rank" ? q.rank : q.target;
 
 test("continental filters partition all 193 UN members and have usable map centers", () => {
   const members = countries.filter((c) => c.unMember);
@@ -82,14 +83,15 @@ for (const mode of Object.keys(titles) as Mode[]) {
                 : 10;
         assert.equal(round.questions.length, count, continent);
         assert.equal(new Set(round.questions.map((q) => q.target.code)).size, count);
-        assert.equal(new Set(round.questions.map((q) => q.kind)).size, mode === "mixed" ? 6 : 1);
+        assert.equal(new Set(round.questions.map((q) => q.kind)).size, mode === "mixed" ? 7 : 1);
         for (const q of round.questions) {
           assert.ok(eligible(q.target, q.kind, "metric" in q ? q.metric : metric));
           assert.ok([q.target, ...q.options].every((c) => inContinent(c, continent) && c.unMember));
           const names = q.options.map((c) => optionText(q.kind, c));
           assert.equal(new Set(names).size, names.length);
           assert.ok(names.every(Boolean));
-          if (q.kind === "map" || q.kind === "estimate") assert.equal(q.options.length, 0);
+          if (q.kind === "map" || q.kind === "estimate" || q.kind === "rank")
+            assert.equal(q.options.length, 0);
           else {
             assert.equal(q.options.length, q.kind === "compare" ? 2 : 4);
             assert.ok(q.options.includes(q.target));
@@ -156,7 +158,7 @@ test("difficulty and continent both apply to targets, distractors, and pairs eve
             if (q.kind === "map" && !eligible(q.target, "map")) {
               assert.ok(q.target.areaKm2 >= 10000 && !scope.some((c) => eligible(c, "map")), label);
             } else assert.ok(eligible(q.target, q.kind, "metric" in q ? q.metric : metric), label);
-            if (q.kind === "map" || q.kind === "estimate") continue;
+            if (q.kind === "map" || q.kind === "estimate" || q.kind === "rank") continue;
             assert.ok(
               q.options.length >= 2 && q.options.length <= 4 && q.options.includes(q.target),
               label,
@@ -192,7 +194,7 @@ test("retry preserves the original metric, pair, scope, and skipped shape", () =
   let round = newRound(countries, "mixed", { continent: "유럽", metric: "area", difficulty: "중" });
   for (const q of round.questions) {
     const guess =
-      q.kind === "shape"
+      q.kind === "shape" || q.kind === "rank"
         ? null
         : q.kind === "estimate"
           ? 1

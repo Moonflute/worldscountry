@@ -10,6 +10,7 @@ import {
   Heart,
   Landmark,
   MapPinned,
+  Medal,
   Scan,
   Shuffle,
   Target,
@@ -103,7 +104,8 @@ export function Menu({ countries, settings, change, start, captured, total }: Pr
   const scope = countriesInScope(countries, settings);
   const count = (mode: Mode) => questionCount(scope, mode, metric);
   const comparison = count("compare"),
-    estimates = count("estimate");
+    estimates = count("estimate"),
+    ranks = count("rank");
   const margin = difficulty === "전체" ? tolerances.상 + "~" + tolerances.하 : tolerances[difficulty];
   const metricLabel = metric === "gdp" ? "GDP" : metricNames[metric];
   return (
@@ -189,7 +191,7 @@ export function Menu({ countries, settings, change, start, captured, total }: Pr
               );
             })}
           </div>
-          <section className="metric-group" aria-label="두 나라 비교와 숫자 맞히기">
+          <section className="metric-group" aria-label="두 나라 비교, 숫자와 순위 맞히기">
             <div className="metric-switch" role="group" aria-label="비교하거나 맞힐 항목">
               {metrics.map((m) => (
                 <button
@@ -213,11 +215,11 @@ export function Menu({ countries, settings, change, start, captured, total }: Pr
                   두 나라 비교
                   <small>
                     {comparison < roundLength
-                      ? metricLabel + " · " + comparison + "문제"
+                      ? comparison + "문제"
                       : {
-                          population: "인구가 더 많은 나라",
-                          gdp: "GDP가 더 큰 나라",
-                          area: "면적이 더 넓은 나라",
+                          population: "더 많은 인구",
+                          gdp: "더 큰 GDP",
+                          area: "더 넓은 면적",
                         }[metric]}
                   </small>
                 </span>
@@ -237,6 +239,15 @@ export function Menu({ countries, settings, change, start, captured, total }: Pr
                       : difficulty === "전체"
                         ? ""
                         : " 이내"}
+                  </small>
+                </span>
+              </button>
+              <button className="quiz-mode mode-rank" disabled={!ranks} onClick={() => start("rank")}>
+                <Medal size={23} />
+                <span>
+                  {titles.rank}
+                  <small>
+                    {ranks < roundLength ? ranks + "문제" : "세계 " + metricLabel + " 순위"}
                   </small>
                 </span>
               </button>

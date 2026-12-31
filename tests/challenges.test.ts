@@ -16,7 +16,8 @@ import { metricValue } from "../src/quiz/metrics.ts";
 
 const { countries } = createCatalog(JSON.parse(readFileSync("public/data/countries.json", "utf8")));
 const members = countriesInScope(countries, defaults);
-const correct = (q: Question) => (q.kind === "estimate" ? metricValue(q.target, q.metric) : q.target);
+const correct = (q: Question) =>
+  q.kind === "estimate" ? metricValue(q.target, q.metric) : q.kind === "rank" ? q.rank : q.target;
 
 test("the daily date changes exactly at Korea midnight, including year and leap day boundaries", () => {
   assert.equal(koreaDay(Date.parse("2026-12-31T14:59:59.999Z")), "2026-12-31");
@@ -35,7 +36,7 @@ test("daily topics, targets, metrics, and choices match across sessions and cata
     const ids = round.questions.map((q) => q.target.code);
     assert.equal(ids.length, 10);
     assert.equal(new Set(ids).size, 10);
-    assert.equal(new Set(round.questions.map((q) => q.kind)).size, 6);
+    assert.equal(new Set(round.questions.map((q) => q.kind)).size, 7);
     assert.notDeepEqual(ids, previous);
     previous = ids;
     const retry = retryMistakes(answer(round, null));
@@ -108,7 +109,8 @@ test("conquest draws each remaining UN member, even when the final country is ti
     assert.equal(round.questions.length, 1);
     const q = round.questions[0];
     assert.equal(q.target, country);
-    if (q.kind !== "estimate" && q.kind !== "map") assert.ok(q.options.length >= 2);
+    if (q.kind !== "estimate" && q.kind !== "map" && q.kind !== "rank")
+      assert.ok(q.options.length >= 2);
     assert.ok(answer(round, correct(q)).answers[0].correct);
     captured.add(country.code);
   }

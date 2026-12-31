@@ -18,7 +18,7 @@ import {
   type Metric,
 } from "./metrics";
 
-type NumericQuestion = Extract<Question, { kind: "compare" | "estimate" }>;
+type NumericQuestion = Extract<Question, { kind: "compare" | "estimate" | "rank" }>;
 const prompts = {
   population: "인구가 더 많은 나라는?",
   gdp: "명목 GDP가 더 큰 나라는?",
@@ -34,7 +34,9 @@ export function NumericPrompt({
   const { kind, metric, target, difficulty } = question;
   const basis = metric === "area" ? "전체 면적" : referenceYear + "년";
   let detail = "";
-  if (kind === "estimate") {
+  if (kind === "rank") {
+    detail = "유엔 회원국 " + question.count + "개국 기준";
+  } else if (kind === "estimate") {
     detail = "오차 ±" + tolerances[difficulty] + "% 이내면 정답";
   } else if (answered) {
     const other = question.options.find((c) => c !== target)!;
@@ -48,15 +50,17 @@ export function NumericPrompt({
       <h2>
         {kind === "compare"
           ? prompts[metric]
-          : metric === "population"
-            ? "인구는 몇 명일까요?"
-            : metricNames[metric] + (metric === "area" ? "은" : "는") + " 얼마일까요?"}
+          : kind === "rank"
+            ? metricNames[metric] + (metric === "area" ? "은" : "는") + " 세계 몇 위일까요?"
+            : metric === "population"
+              ? "인구는 몇 명일까요?"
+              : metricNames[metric] + (metric === "area" ? "은" : "는") + " 얼마일까요?"}
       </h2>
       <p className="stat-subtitle">
         {basis}
         {detail && " · " + detail}
       </p>
-      {kind === "estimate" && (
+      {kind !== "compare" && (
         <div className="capital-target numeric-target">
           <Flag country={target} />
           <strong>{target.name}</strong>

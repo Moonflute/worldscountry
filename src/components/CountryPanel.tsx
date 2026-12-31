@@ -5,6 +5,7 @@ import { Connections } from "./Connections";
 import { Entry, Links } from "./Entry";
 import { Trends } from "./Trends";
 import { groups } from "../data/organizations";
+import { metricYear, metricValue, metricNames, worldRank } from "../data/rankings";
 import { short } from "../data/indicators";
 import { number } from "../data/format";
 import type { Catalog, Country } from "../data/catalog";
@@ -20,52 +21,37 @@ interface PanelProps {
   saved: boolean;
   toggle: () => void;
   showSources: () => void;
+  showRanks: boolean;
+  changeRanks: (checked: boolean) => void;
 }
-function Figures({ c, catalog, show }: { c: Country; catalog: Catalog; show: () => void }) {
-  const stats = useMemo(() => {
-    const rows = [
-      {
-        title: "인구",
-        value: c.population?.value,
-        year: c.population?.year,
-        unit: "명",
-        read: (n: Country) => (n.population?.year === c.population?.year ? n.population?.value : null),
-      },
-      {
-        title: "면적",
-        value: c.areaKm2,
-        unit: "km²",
-        year: undefined,
-        read: (n: Country) => n.areaKm2,
-      },
-      {
-        title: "명목 GDP",
-        value: c.economy.gdp?.value,
-        year: c.economy.gdp?.year,
-        unit: "달러",
-        read: (n: Country) =>
-          n.economy.gdp?.year === c.economy.gdp?.year ? n.economy.gdp?.value : null,
-      },
-    ];
-    return rows.map((r) => {
-      const values = catalog.countries
-        .filter((n) => n.unMember)
-        .map(r.read)
-        .filter((n): n is number => n != null);
-      const v = r.value;
-      return {
-        ...r,
-        rank: c.unMember && v != null ? 1 + values.filter((n) => n > v).length : 0,
-        count: values.length,
-      };
-    });
-  }, [catalog, c]);
+function Figures({
+  country: c,
+  catalog,
+  showSources,
+  showRanks,
+}: Pick<PanelProps, "country" | "catalog" | "showSources" | "showRanks">) {
+  const stats = useMemo(
+    () =>
+      (["population", "area", "gdp"] as const).map((metric) => {
+        const year = metricYear(c, metric);
+        const value = metricValue(c, metric, year);
+        const ranking = showRanks ? worldRank(catalog.countries, c, metric) : undefined;
+        return {
+          title: metricNames[metric],
+          year,
+          value: Number.isFinite(value) ? value : null,
+          unit: { population: "명", area: "km²", gdp: "달러" }[metric],
+          ...ranking,
+        };
+      }),
+    [catalog, c, showRanks],
+  );
   return (
     <div className="figures">
       {stats.map((s) => (
         <button
           key={s.title}
-          onClick={show}
+          onClick={showSources}
           title={
             s.value == null
               ? "자료 없음"
@@ -89,7 +75,9 @@ function Figures({ c, catalog, show }: { c: Country; catalog: Catalog; show: () 
               ? (s.year ? s.year + " · " : "세계 ") + s.rank + "위"
               : s.year
                 ? s.year + "년"
-                : "순위 제외"}
+                : showRanks && !c.unMember
+                  ? "순위 제외"
+                  : null}
           </span>
         </button>
       ))}
@@ -103,6 +91,8 @@ export function CountryPanel({
   catalog,
   choose,
   showSources,
+  showRanks,
+  changeRanks,
   ...rest
 }: PanelProps) {
   const [tab, setTab] = useState<Tab>(tabs[0]);
@@ -120,7 +110,18 @@ export function CountryPanel({
         </div>
       }
     >
-      <Figures c={c} catalog={catalog} show={showSources} />
+      <div className="figure-heading">
+        <h2>주요 지표</h2>
+        <label>
+          <input
+            type="checkbox"
+            checked={showRanks}
+            onChange={(e) => changeRanks(e.currentTarget.checked)}
+          />
+          세계 순위 표시
+        </label>
+      </div>
+      <Figures country={c} catalog={catalog} showSources={showSources} showRanks={showRanks} />
       <div className="sections" role="group" aria-label="국가 정보 분류">
         {tabs.map((name) => (
           <button key={name} aria-pressed={tab === name} onClick={() => setTab(name)}>

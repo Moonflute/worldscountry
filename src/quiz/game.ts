@@ -1,3 +1,4 @@
+import { worldRank } from "../data/rankings.ts";
 import { difficultyOf, levels, type Difficulty } from "../data/difficulty.ts";
 import type { Country } from "../data/catalog.ts";
 import { metrics, metricValue, percentDifference, type Metric } from "./metrics.ts";
@@ -12,7 +13,7 @@ export const continents = [
   "오세아니아",
 ] as const;
 export type Continent = (typeof continents)[number];
-const kinds = ["flag", "capital", "shape", "map", "compare", "estimate"] as const;
+const kinds = ["flag", "capital", "shape", "map", "compare", "estimate", "rank"] as const;
 export type Kind = (typeof kinds)[number];
 export type Mode = Kind | "mixed";
 export interface Settings {
@@ -23,8 +24,13 @@ export interface Settings {
 export const defaults: Settings = { continent: "전 세계", difficulty: "전체", metric: "population" };
 type BasicTopic = { kind: "flag" | "capital" | "shape" | "map" };
 type NumericTopic = { kind: "compare"; metric: Metric } | { kind: "estimate"; metric: Metric };
-type Topic = BasicTopic | NumericTopic;
-export type Question = (BasicTopic | (NumericTopic & { difficulty: Difficulty })) & {
+type RankTopic = { kind: "rank"; metric: Metric };
+type Topic = BasicTopic | NumericTopic | RankTopic;
+export type Question = (
+  | BasicTopic
+  | (NumericTopic & { difficulty: Difficulty })
+  | (RankTopic & { difficulty: Difficulty; rank: number; count: number; ranks: number[] })
+) & {
   target: Country;
   options: Country[];
 };
@@ -54,6 +60,7 @@ export const titles = {
   map: "지도에서 찾기",
   compare: "두 나라 비교",
   estimate: "숫자 맞히기",
+  rank: "순위 맞히기",
   mixed: "섞어서 풀기",
 };
 export const roundLength = 10;
@@ -94,7 +101,7 @@ export function eligible(c: Country, kind: Kind, metric: Metric = "population") 
       c.capitals.length === 1 &&
       !["NRU", "ISR", "YEM", "IDN", "MYS", "NLD", "BEN", "CIV", "TZA", "GNQ"].includes(c.code)
     );
-  if (kind === "compare" || kind === "estimate") {
+  if (kind === "compare" || kind === "estimate" || kind === "rank") {
     const value = metricValue(c, metric);
     return Number.isFinite(value) && value > 0;
   }
@@ -106,7 +113,7 @@ export function optionText(kind: Kind, country: Country) {
 }
 
 function topic(kind: Kind, metric: Metric): Topic {
-  return kind === "compare" || kind === "estimate" ? { kind, metric } : { kind };
+  return kind === "compare" || kind === "estimate" || kind === "rank" ? { kind, metric } : { kind };
 }
 
 function poolFor(countries: Country[], item: Topic) {
@@ -167,15 +174,55 @@ function comparison(
   return { kind: "compare", metric, difficulty, target: best[0], options: shuffle(best, random) };
 }
 
+// Grow a set of four valid, distinct positions around the true rank. Near
+// either end of the table, use the side which still has room. The seeded
+// generator is also used for these gaps and the display order in daily mode.
+export function rankOptions(rank: number, count: number, difficulty: Difficulty, random: Random) {
+  const [min, max] = { 하: [27, 43], 중: [10, 19], 상: [2, 6] }[difficulty];
+  const choices = [rank];
+  let left = rank - 1,
+    right = count - rank;
+  const length = Math.min(4, count);
+  while (choices.length < length) {
+    const reserve = length - choices.length - 1;
+    const gap = Math.min(
+      left + right - reserve,
+      Math.max(left, right),
+      min + Math.floor(random() * (max - min + 1)),
+    );
+    if (left >= gap && (right < gap || random() < 0.5)) {
+      left -= gap;
+      choices.push(left + 1);
+    } else {
+      right -= gap;
+      choices.push(count - right);
+    }
+  }
+  return shuffle(choices, random);
+}
+
 function makeQuestion(
+  countries: Country[],
   pool: Country[],
   item: Exclude<Topic, { kind: "compare" }>,
   target: Country,
   random: Random,
 ): Question {
-  if (item.kind === "estimate") {
+  if (item.kind === "estimate" || item.kind === "rank") {
     const difficulty = difficultyOf(target.code);
     if (!difficulty) throw new Error("Missing quiz group for " + target.code);
+    if (item.kind === "rank") {
+      const { rank, count } = worldRank(countries, target, item.metric)!;
+      return {
+        ...item,
+        difficulty,
+        target,
+        rank,
+        count,
+        ranks: rankOptions(rank, count, difficulty, random),
+        options: [],
+      };
+    }
     return { ...item, difficulty, target, options: [] };
   }
   if (item.kind === "map") return { ...item, target, options: [] };
@@ -219,7 +266,7 @@ export function newRound(
   const slots = sequence
     .map((kind) => {
       const metric =
-        mode === "mixed" && (kind === "compare" || kind === "estimate")
+        mode === "mixed" && (kind === "compare" || kind === "estimate" || kind === "rank")
           ? metricOrder[metricIndex++ % metricOrder.length]
           : settings.metric;
       const item = topic(kind, metric);
@@ -251,7 +298,13 @@ export function newRound(
             comparisonOrder[comparisonIndex++ % comparisonOrder.length],
             random,
           )
-        : makeQuestion(pool, item, available[Math.floor(random() * available.length)], random);
+        : makeQuestion(
+            countries,
+            pool,
+            item,
+            available[Math.floor(random() * available.length)],
+            random,
+          );
     used.add(question.target.code);
     questions.push(question);
   }
@@ -269,9 +322,10 @@ export function newRound(
 
 export function retryMistakes(round: Round): Round {
   const missed = round.answers.filter((a) => !a.correct).map((a) => a.question);
-  const questions = shuffle(missed, Math.random).map((q) => ({
-    ...q,
-    options: shuffle(q.options, Math.random),
-  }));
+  const questions = shuffle(missed, Math.random).map((q) =>
+    q.kind === "rank"
+      ? { ...q, ranks: shuffle(q.ranks, Math.random) }
+      : { ...q, options: shuffle(q.options, Math.random) },
+  );
   return { ...round, challenge: undefined, questions, index: 0, answers: [] };
 }

@@ -64,6 +64,7 @@ function Outline({ country, borders }: { country: Country; borders: Borders }) {
 }
 
 function reviewText(q: Question) {
+  if (q.kind === "rank") return "세계 " + q.rank + "위";
   if (q.kind === "capital") return q.target.capitals[0].ko;
   if (q.kind === "map") return q.target.subregion;
   if (q.kind === "flag") return "국기";
@@ -206,8 +207,8 @@ export function Quiz({
         else if (question?.kind === "map") exit();
         return;
       }
-      if (!question || result || !question.options.length || e.isComposing) return;
-      const choice = question.options[Number(e.key) - 1];
+      if (!question || result || e.isComposing) return;
+      const choice = (question.kind === "rank" ? question.ranks : question.options)[Number(e.key) - 1];
       if (choice && /^[1-4]$/.test(e.key)) {
         e.preventDefault();
         pick(choice);
@@ -322,7 +323,17 @@ export function Quiz({
   );
   const message = result && (
     <div className={"answer-note " + (result.correct ? "right" : "wrong")} role="status">
-      {result.correct ? (
+      {kind === "rank" ? (
+        <>
+          {result.correct ? <CircleCheck /> : <CircleX />}
+          <span>
+            {result.correct ? "정답이에요! " : "정답은 "}세계 {question.rank}위입니다.
+            <small>
+              {metricNames[question.metric]} · {valueLabel(question.metric, target)}
+            </small>
+          </span>
+        </>
+      ) : result.correct ? (
         <>
           <CircleCheck />
           정답이에요!
@@ -387,7 +398,7 @@ export function Quiz({
             <h2>어느 나라의 모양일까요?</h2>
             <Outline country={target} borders={atlas.borders} />
           </>
-        ) : kind === "compare" || kind === "estimate" ? (
+        ) : "metric" in question ? (
           <NumericPrompt question={question} answered={!!result} />
         ) : (
           <>
@@ -407,20 +418,33 @@ export function Quiz({
         )
       ) : (
         <div className={"choices" + (kind === "compare" ? " comparison" : "")}>
-          {question.options.map((c, i) => {
+          {(kind === "rank" ? question.ranks : question.options).map((choice, i) => {
             const state = !result
               ? ""
-              : c === target
+              : choice === (kind === "rank" ? question.rank : target)
                 ? "right"
-                : c === result.choice
+                : choice === (kind === "rank" ? result.estimate : result.choice)
                   ? "wrong"
                   : "quiet";
             return (
-              <button key={c.code} className={state} onClick={() => pick(c)} disabled={!!result}>
+              <button
+                key={typeof choice === "number" ? choice : choice.code}
+                className={state}
+                onClick={() => pick(choice)}
+                disabled={!!result}
+              >
                 <span>{state === "right" ? <Check /> : state === "wrong" ? <X /> : i + 1}</span>
-                {kind === "compare" && <Flag country={c} />}
-                {optionText(kind, c)}
-                {kind === "compare" && result && <strong>{valueLabel(question.metric, c)}</strong>}
+                {typeof choice === "number" ? (
+                  choice + "위"
+                ) : (
+                  <>
+                    {kind === "compare" && <Flag country={choice} />}
+                    {optionText(kind, choice)}
+                    {kind === "compare" && result && (
+                      <strong>{valueLabel(question.metric, choice)}</strong>
+                    )}
+                  </>
+                )}
               </button>
             );
           })}

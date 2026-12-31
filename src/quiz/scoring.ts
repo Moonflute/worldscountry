@@ -7,7 +7,10 @@ export function answer(round: Round, guess: Guess): Round {
   const choice = typeof guess === "number" ? null : guess;
   const estimate = typeof guess === "number" ? guess : null;
   let correct = false;
-  if (question.kind === "estimate") {
+  if (question.kind === "rank") {
+    if (choice || (estimate !== null && !question.ranks.includes(estimate))) return round;
+    correct = estimate === question.rank;
+  } else if (question.kind === "estimate") {
     if (choice) return round;
     if (estimate !== null) {
       if (!validEstimate(estimate, question.metric)) return round;
