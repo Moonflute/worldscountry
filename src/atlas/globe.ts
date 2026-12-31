@@ -148,7 +148,7 @@ export function globeGPU(canvas: HTMLCanvasElement) {
     ) {
       if (gl.isContextLost()) return false;
       // Limit both framebuffer memory and fill rate during a gesture.
-      const factor = moving ? Math.min(ratio, Math.sqrt(420000 / (f.width * f.height))) : ratio;
+      const factor = moving ? Math.min(ratio, Math.sqrt(265000 / (f.width * f.height))) : ratio;
       // The transparent area outside the planet needs no drawing buffer.
       // Round allocations up in blocks so wheel events reuse the same buffers.
       const diameter = Math.ceil((2 * c.scale + 2) / 64) * 64;
@@ -192,6 +192,7 @@ export function globeGPU(canvas: HTMLCanvasElement) {
       if (detail.length) {
         gl.bindVertexArray(patch.vao);
         for (const { tile, texture } of detail) {
+          if (moving && !textures.has(texture)) continue;
           gl.uniform4f(
             bounds,
             (tile.west - c.lon) * rad,

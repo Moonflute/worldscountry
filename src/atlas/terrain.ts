@@ -16,6 +16,7 @@ export class Terrain {
   private update: () => void;
   private abort = new AbortController();
   private regionalFailed = false;
+  private shown?: { layer: Layer; texture: Texture };
 
   constructor(planet: HTMLCanvasElement, update: () => void) {
     this.planet = planet;
@@ -114,12 +115,13 @@ export class Terrain {
         : this.patches(c, f, "map", layer, moving);
     // Retain the locally packaged relief on networks where the tile service fails.
     const offline = !regional && !satellite && (localOnly || (this.tiles.offline && navigator.onLine));
-    for (const copy of [-1, 0, 1]) {
+    const first = Math.floor(-x0 / (360 * dx));
+    const end = Math.ceil((f.width - x0) / (360 * dx));
+    for (let copy = first; copy < end; copy++) {
       const left = x0 + copy * 360 * dx;
-      if (left >= f.width || left + 360 * dx <= 0) continue;
       if (world) ctx.drawImage(world.image, left, y0, 360 * dx, 180 * dy);
       if (home) ctx.drawImage(home.image, left + 267 * dx, y0 + 40 * dy, 68 * dx, 28 * dy);
-      if (!offline || dy < 12 || moving) continue;
+      if (!offline || dy < 12) continue;
       for (let row = 0; row < 4; row++) {
         const y = y0 + row * 45 * dy;
         if (y >= f.height || y + 45 * dy <= 0) continue;
@@ -127,6 +129,7 @@ export class Terrain {
           const x = left + col * 45 * dx;
           if (x >= f.width || x + 45 * dx <= 0) continue;
           const key = col + "-" + row;
+          if (moving && !this.local.has(key)) continue;
           if (this.local.size > 12 && !this.local.has(key)) {
             const old = [...this.local.keys()].find((k) => /^\d-\d$/.test(k));
             if (old) this.local.delete(old);
@@ -169,15 +172,19 @@ export class Terrain {
       this.gpu &&
       this.gpu.limit >= 8192 &&
       f.width > 850 &&
-      c.scale * ratio >= 500 &&
+      c.scale * ratio >= 810 &&
       (memory === undefined || memory >= 6);
     const key = layer === "terrain" ? "world" : large ? "blue" : "blue-small";
+    // Keep using the texture already on the GPU. A gesture changes the
+    // framebuffer scale, but must never trigger an 8K decode/upload.
     const current =
+      (moving && this.shown?.layer === layer ? this.shown.texture : null) ??
       this.asset(key) ??
       (layer === "satellite" ? this.local.get("blue-small") : null) ??
       this.asset("preview");
     const detail = localOnly ? [] : this.patches(c, f, "globe", layer, moving);
     if (!current) return false;
+    this.shown = { layer, texture: current };
     if (this.gpu?.draw(c, f, ratio, current, detail, moving, grid)) {
       if (this.planet.hidden) this.planet.hidden = false;
       return true;
@@ -219,7 +226,7 @@ export class Terrain {
       top = Math.max(0, y - radius);
     const sw = Math.min(width, x + radius) - left,
       sh = Math.min(height, y + radius) - top;
-    const quality = Math.min(devicePixelRatio, 2, Math.sqrt((moving ? 170000 : 3000000) / (sw * sh)));
+    const quality = Math.min(devicePixelRatio, 2, Math.sqrt((moving ? 85000 : 3000000) / (sw * sh)));
     const cols = Math.ceil(sw * quality),
       rows = Math.ceil(sh * quality);
     this.surface ??= document.createElement("canvas").getContext("2d")!;

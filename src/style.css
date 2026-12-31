@@ -348,6 +348,8 @@ canvas:active {
   cursor: grabbing;
 }
 .marker {
+  touch-action: none;
+  user-select: none;
   position: absolute;
   top: 0;
   left: 0;
@@ -384,6 +386,7 @@ canvas:active {
   border-radius: 2px;
 }
 .marker .flag {
+  pointer-events: none;
   width: 26px;
   height: 19.5px;
   border-radius: 3px;

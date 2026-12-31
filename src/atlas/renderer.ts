@@ -5,6 +5,7 @@ import { Borders, outlineOf } from "./borders";
 import { visibleExtent } from "./tiles";
 import { longitudeScale, rad, wrap, type Camera, type Frame, type Mode } from "./camera";
 import { labels, type LabelArea } from "./labels";
+import { FlatLayer } from "./flat";
 import { Terrain } from "./terrain";
 
 const graticule = geoGraticule10();
@@ -28,6 +29,7 @@ export class Renderer {
   private terrain: Terrain;
   private atlas: AtlasData;
   private borders: Borders;
+  private flatLayer?: FlatLayer;
   private light?: HTMLCanvasElement;
   private rivers?: Path2D;
   private ctx: CanvasRenderingContext2D;
@@ -62,6 +64,7 @@ export class Renderer {
   }
 
   private emphasize(
+    ctx: CanvasRenderingContext2D,
     shape: Path2D,
     scale: number,
     density: number,
@@ -69,7 +72,6 @@ export class Renderer {
     f: Frame,
     prefs: MapPreferences,
   ) {
-    const ctx = this.ctx;
     ctx.save();
     // Keep streets and terrain legible when the selection fills the viewport.
     const coverage = (area * (density / 111) ** 2) / (f.availableWidth * f.availableHeight);
@@ -89,8 +91,7 @@ export class Renderer {
     ctx.restore();
   }
 
-  private water(path: Path2D, scale: number) {
-    const ctx = this.ctx;
+  private water(ctx: CanvasRenderingContext2D, path: Path2D, scale: number) {
     ctx.save();
     ctx.strokeStyle = "#ffffff93";
     ctx.lineWidth = 3.4 / scale;
@@ -111,8 +112,7 @@ export class Renderer {
     const ctx = this.ctx;
     const dx = longitudeScale(c),
       dy = c.scale;
-    const shapes = this.borders.visible(visibleExtent(c, f, "map"), active?.code, moving, dy);
-    const areas = this.borders.flat(shapes);
+    this.borders.prepare(visibleExtent(c, f, "map"), active?.code, moving, dy);
     this.project = ([lon, lat]) => [f.x + wrap(lon - c.lon) * dx, f.y - (lat - c.lat) * dy];
     this.invert = ([x, y]) => [wrap(c.lon + (x - f.x) / dx), c.lat - (y - f.y) / dy];
 
@@ -124,62 +124,80 @@ export class Renderer {
       ctx.fillRect(0, 0, f.width, f.height);
     }
 
-    for (let i = -1; i <= 1; i++) {
-      const tx = f.x + (i * 360 - c.lon) * dx;
-      if (tx + 180 * dx < 0 || tx - 180 * dx > f.width) continue;
-      ctx.save();
-      ctx.translate(tx, f.y + c.lat * dy);
-      ctx.scale(dx, -dy);
-      if (prefs.fills) {
-        if (this.atlas.year) ctx.globalAlpha = 0.55;
-        for (const s of shapes) {
-          ctx.fillStyle = prefs.fills.get(s.code) ?? otherLand;
-          ctx.fill(s.path, "evenodd");
-        }
-        ctx.globalAlpha = 1;
-      } else if (!prefs.terrain) {
-        ctx.fillStyle = prefs.conquered ? remaining : "#e2ebd5";
-        ctx.fill(areas);
-        if (prefs.conquered) {
-          for (const shape of shapes) {
-            if (prefs.conquered.has(shape.code)) ctx.fillStyle = captured;
-            else if (!this.atlas.catalog.byCode.get(shape.code)?.unMember) ctx.fillStyle = otherLand;
-            else continue;
-            ctx.fill(shape.path, "evenodd");
+    this.flatLayer ??= new FlatLayer();
+    this.flatLayer.draw(
+      ctx,
+      c,
+      {
+        frame: f,
+        prefs,
+        active: active?.code,
+        moving,
+        ratio: ctx.getTransform().a,
+        revision: this.borders.revision,
+      },
+      (ctx, { extent }) => {
+        const shapes = this.borders.visible(extent, active?.code, moving, dy);
+        const areas = this.borders.flat(shapes);
+        for (let i = -1; i <= 1; i++) {
+          if (i * 360 + 180 <= extent.west || i * 360 - 180 >= extent.east) continue;
+          ctx.save();
+          ctx.translate(i * 360, 0);
+          if (prefs.fills) {
+            if (this.atlas.year) ctx.globalAlpha = 0.55;
+            for (const s of shapes) {
+              ctx.fillStyle = prefs.fills.get(s.code) ?? otherLand;
+              ctx.fill(s.path, "evenodd");
+            }
+            ctx.globalAlpha = 1;
+          } else if (!prefs.terrain) {
+            ctx.fillStyle = prefs.conquered ? remaining : "#e2ebd5";
+            ctx.fill(areas);
+            if (prefs.conquered) {
+              for (const shape of shapes) {
+                if (prefs.conquered.has(shape.code)) ctx.fillStyle = captured;
+                else if (!this.atlas.catalog.byCode.get(shape.code)?.unMember)
+                  ctx.fillStyle = otherLand;
+                else continue;
+                ctx.fill(shape.path, "evenodd");
+              }
+            }
           }
+          if (prefs.reader && prefs.terrain && !satellite && !this.atlas.year) {
+            ctx.fillStyle = "#fff2d33d";
+            ctx.fill(areas);
+          }
+          const stroke = prefs.fills && dy < 5 ? Math.max(0.42, dy / 5) : 1;
+          ctx.lineWidth = ((prefs.reader ? 2.25 : 1.95) * stroke) / dy;
+          ctx.strokeStyle = satellite ? "#16302d99" : "#ffffffe8";
+          ctx.stroke(areas);
+          ctx.lineWidth = (0.9 * stroke) / dy;
+          ctx.strokeStyle = satellite ? "#fcfff8e5" : prefs.reader ? "#646454" : "#677f79";
+          ctx.stroke(areas);
+          if (prefs.grid) {
+            const step =
+              c.scale < 7 ? 30 : c.scale < 25 ? 10 : c.scale < 80 ? 5 : c.scale < 300 ? 2 : 0.5;
+            ctx.beginPath();
+            for (let lon = -180; lon <= 180; lon += step) {
+              ctx.moveTo(lon, -90);
+              ctx.lineTo(lon, 90);
+            }
+            for (let lat = -90; lat <= 90; lat += step) {
+              ctx.moveTo(-180, lat);
+              ctx.lineTo(180, lat);
+            }
+            ctx.lineWidth = 0.8 / dy;
+            ctx.strokeStyle = satellite ? "rgba(220,241,255,.2)" : "rgba(55,114,127,.16)";
+            ctx.stroke();
+          }
+          const selection = active && this.borders.get(active.code)?.path;
+          if (selection && active) this.emphasize(ctx, selection, dy, dy, active.areaKm2, f, prefs);
+          if (this.atlas.rivers && dy >= 7)
+            this.water(ctx, (this.rivers ??= outlineOf(this.atlas.rivers)), dy);
+          ctx.restore();
         }
-      }
-      if (prefs.reader && prefs.terrain && !satellite && !this.atlas.year) {
-        ctx.fillStyle = "#fff2d33d";
-        ctx.fill(areas);
-      }
-      const stroke = prefs.fills && dy < 5 ? Math.max(0.42, dy / 5) : 1;
-      ctx.lineWidth = ((prefs.reader ? 2.25 : 1.95) * stroke) / dy;
-      ctx.strokeStyle = satellite ? "#16302d99" : "#ffffffe8";
-      ctx.stroke(areas);
-      ctx.lineWidth = (0.9 * stroke) / dy;
-      ctx.strokeStyle = satellite ? "#fcfff8e5" : prefs.reader ? "#646454" : "#677f79";
-      ctx.stroke(areas);
-      if (prefs.grid) {
-        const step = c.scale < 7 ? 30 : c.scale < 25 ? 10 : c.scale < 80 ? 5 : c.scale < 300 ? 2 : 0.5;
-        ctx.beginPath();
-        for (let lon = -180; lon <= 180; lon += step) {
-          ctx.moveTo(lon, -90);
-          ctx.lineTo(lon, 90);
-        }
-        for (let lat = -90; lat <= 90; lat += step) {
-          ctx.moveTo(-180, lat);
-          ctx.lineTo(180, lat);
-        }
-        ctx.lineWidth = 0.8 / dy;
-        ctx.strokeStyle = satellite ? "rgba(220,241,255,.2)" : "rgba(55,114,127,.16)";
-        ctx.stroke();
-      }
-      const selection = active && this.borders.get(active.code)?.path;
-      if (selection && active) this.emphasize(selection, dy, dy, active.areaKm2, f, prefs);
-      if (this.atlas.rivers && dy >= 7) this.water((this.rivers ??= outlineOf(this.atlas.rivers)), dy);
-      ctx.restore();
-    }
+      },
+    );
   }
 
   private globe(
@@ -219,7 +237,10 @@ export class Renderer {
       return projection(p);
     };
     this.invert = (p) => (Math.hypot(p[0] - f.x, p[1] - f.y) > r ? null : projection.invert!(p));
-    const shapes = this.borders.visible(visibleExtent(c, f, "globe"), active?.code, moving, r * rad);
+    this.flatLayer = undefined;
+    const extent = visibleExtent(c, f, "globe");
+    this.borders.prepare(extent, active?.code, moving, r * rad);
+    const shapes = this.borders.visible(extent, active?.code, moving, r * rad);
     ctx.save();
     ctx.beginPath();
     ctx.arc(f.x, f.y, r, 0, Math.PI * 2);
@@ -229,10 +250,11 @@ export class Renderer {
       ctx.fillRect(0, 0, f.width, f.height);
     }
     const path = geoPath(projection, ctx);
-    ctx.lineWidth = 0.95;
+    ctx.lineWidth = moving ? 1 / ctx.getTransform().a : 0.95;
+    if (moving) ctx.lineJoin = "bevel";
     ctx.strokeStyle = prefs.conquered || prefs.fills ? "#678a88" : "rgba(255,255,245,.88)";
     if (prefs.terrain && !prefs.fills) {
-      this.borders.trace(ctx, c, f, shapes);
+      this.borders.trace(ctx, c, f, shapes, moving);
       ctx.stroke();
     } else if (prefs.conquered || prefs.fills) {
       // Project once per visible shape, grouped by color.
@@ -250,7 +272,7 @@ export class Renderer {
         group.push(shape);
       }
       groups.forEach((group, color) => {
-        if (moving && r < 2000) this.borders.trace(ctx, c, f, group, path);
+        if (moving && r < 2000) this.borders.trace(ctx, c, f, group, moving, path);
         else {
           ctx.beginPath();
           for (const s of group) path(s.data);
@@ -262,8 +284,11 @@ export class Renderer {
         ctx.stroke();
       });
     } else {
-      ctx.beginPath();
-      for (const shape of shapes) path(shape.data);
+      if (moving && r < 2000) this.borders.trace(ctx, c, f, shapes, moving, path);
+      else {
+        ctx.beginPath();
+        for (const shape of shapes) path(shape.data);
+      }
       ctx.fillStyle = "#e2ebd5";
       ctx.fill();
       ctx.stroke();
@@ -284,8 +309,8 @@ export class Renderer {
 
     const shape = active && this.borders.get(active.code)?.data;
     if (shape && active)
-      this.emphasize(outlineOf(shape, projection), 1, r * rad, active.areaKm2, f, prefs);
-    if (this.atlas.rivers && r * rad >= 7) this.water(outlineOf(this.atlas.rivers, projection), 1);
+      this.emphasize(ctx, outlineOf(shape, projection), 1, r * rad, active.areaKm2, f, prefs);
+    if (this.atlas.rivers && r * rad >= 7) this.water(ctx, outlineOf(this.atlas.rivers, projection), 1);
   }
 
   draw(
@@ -300,7 +325,11 @@ export class Renderer {
     const ctx = this.ctx;
     const ratio = prefs.obscured
       ? 0.5
-      : Math.min(3, window.devicePixelRatio, Math.sqrt(6200000 / (f.width * f.height)));
+      : Math.min(
+          moving ? (mode === "globe" ? 1 : 1.5) : 3,
+          window.devicePixelRatio,
+          Math.sqrt((moving ? (mode === "globe" ? 630000 : 1100000) : 6200000) / (f.width * f.height)),
+        );
     const { canvas } = ctx;
     const width = Math.round(f.width * ratio),
       height = Math.round(f.height * ratio);

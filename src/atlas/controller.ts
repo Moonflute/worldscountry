@@ -45,6 +45,8 @@ export class Controller {
   private choose: (country: Country) => void;
   private pointers = new Map<number, Pointer>();
   private origin?: Pointer;
+  private offset = { x: 0, y: 0 };
+  private onMarker = false;
   private animation?: { from: Camera; to: Camera; time: number; duration: number };
   private observer: ResizeObserver;
   private queued = 0;
@@ -80,6 +82,8 @@ export class Controller {
     canvas.addEventListener("wheel", this.wheel, { passive: false });
     marker.addEventListener("wheel", this.wheel, { passive: false });
     canvas.addEventListener("pointerdown", this.down);
+    marker.addEventListener("pointerdown", this.down);
+    canvas.addEventListener("lostpointercapture", this.up);
     canvas.addEventListener("pointermove", this.drag);
     canvas.addEventListener("pointerup", this.up);
     canvas.addEventListener("pointercancel", this.up);
@@ -102,6 +106,8 @@ export class Controller {
     this.canvas.removeEventListener("wheel", this.wheel);
     this.marker.removeEventListener("wheel", this.wheel);
     this.canvas.removeEventListener("pointerdown", this.down);
+    this.marker.removeEventListener("pointerdown", this.down);
+    this.canvas.removeEventListener("lostpointercapture", this.up);
     this.canvas.removeEventListener("pointermove", this.drag);
     this.canvas.removeEventListener("pointerup", this.up);
     this.canvas.removeEventListener("pointercancel", this.up);
@@ -206,7 +212,7 @@ export class Controller {
     const { country, mode, prefs } = this.selection;
     const moving = !!(this.animation || this.pointers.size || this.settling);
     const p = this.renderer.draw(mode, this.camera, this.frame, prefs, country, moving);
-    this.marker.hidden = !p;
+    if (this.marker.hidden !== !p) this.marker.hidden = !p;
     if (p) {
       this.marker.style.transform = "translate(" + p[0] + "px," + p[1] + "px) translate(-50%, -100%)";
       this.marker.classList.toggle("lateral", this.renderer.lateral);
@@ -252,17 +258,32 @@ export class Controller {
       rect ? event.clientX - rect.left : event.offsetX,
       rect ? event.clientY - rect.top : event.offsetY,
     );
+    this.settle();
+  };
+
+  private settle() {
     clearTimeout(this.settling);
     this.settling = window.setTimeout(() => {
       this.settling = 0;
       this.refresh();
     }, 100);
-  };
+  }
+
+  private position(event: PointerEvent) {
+    return { x: event.clientX - this.offset.x, y: event.clientY - this.offset.y };
+  }
 
   private down = (event: PointerEvent) => {
     if (event.button !== 0) return;
+    // Capture on the map even when the gesture begins over the flag.
+    // Use one layout read per gesture instead of offsetX/Y on every move.
+    if (!this.pointers.size) {
+      const rect = this.canvas.getBoundingClientRect();
+      this.offset = { x: rect.left, y: rect.top };
+      this.onMarker = event.currentTarget === this.marker;
+    }
     this.canvas.setPointerCapture(event.pointerId);
-    const p = { x: event.offsetX, y: event.offsetY };
+    const p = this.position(event);
     this.pointers.set(event.pointerId, p);
     this.origin = this.pointers.size === 1 ? p : undefined;
   };
@@ -278,11 +299,17 @@ export class Controller {
   }
 
   private drag = (event: PointerEvent) => {
-    if (!this.pointers.has(event.pointerId)) return;
-    const before = gesture(this.pointers);
-    const p = { x: event.offsetX, y: event.offsetY };
+    const old = this.pointers.get(event.pointerId);
+    if (!old) return;
+    const p = this.position(event);
     if (this.origin && Math.hypot(p.x - this.origin.x, p.y - this.origin.y) < 5) return;
     this.origin = undefined;
+    if (this.pointers.size === 1) {
+      this.pointers.set(event.pointerId, p);
+      this.pan(p.x - old.x, p.y - old.y);
+      return;
+    }
+    const before = gesture(this.pointers);
     this.pointers.set(event.pointerId, p);
     const after = gesture(this.pointers);
     if (before.distance && after.distance)
@@ -293,9 +320,13 @@ export class Controller {
   private up = (event: PointerEvent) => {
     if (!this.pointers.delete(event.pointerId)) return;
     if (this.origin && event.type === "pointerup") {
-      const country = this.renderer.pick(event.offsetX, event.offsetY);
-      if (country) this.choose(country);
-      else if (this.selection.quiz) this.missed();
+      if (this.onMarker) this.reset();
+      else {
+        const { x, y } = this.position(event);
+        const country = this.renderer.pick(x, y);
+        if (country) this.choose(country);
+        else if (this.selection.quiz) this.missed();
+      }
     }
     this.origin = undefined;
     this.refresh();
@@ -308,8 +339,10 @@ export class Controller {
       ArrowLeft: [55, 0],
       ArrowRight: [-55, 0],
     };
-    if (steps[event.key]) this.pan(...steps[event.key]);
-    else if (["+", "=", "-"].includes(event.key)) this.zoom(event.key === "-" ? 0.7 : 1.45);
+    if (steps[event.key]) {
+      this.pan(...steps[event.key]);
+      this.settle();
+    } else if (["+", "=", "-"].includes(event.key)) this.zoom(event.key === "-" ? 0.7 : 1.45);
     else if (event.key === "Home") this.reset();
     else if (event.key === "Enter") {
       const country = this.renderer.pick(this.frame.x, this.frame.y);

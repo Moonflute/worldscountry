@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import { feature } from "topojson-client";
 import { geoContains, geoOrthographic } from "d3-geo";
 import { createCatalog } from "../src/data/catalog.ts";
-import { frame, globeZoom, type Camera } from "../src/atlas/camera.ts";
+import { flatRegion, covers } from "../src/atlas/flat.ts";
+import { frame, globeZoom, viewFor, minScale, type Camera } from "../src/atlas/camera.ts";
 import { visibleExtent, tileURL, tilePlan, parentTile } from "../src/atlas/tiles.ts";
 
 test("all focus points stay on land at full border resolution", () => {
@@ -73,4 +74,43 @@ test("manifest shortcuts and install icons stay within the Pages project", () =>
     const file = readFileSync("public/" + icon.src);
     assert.equal(file.readUInt32BE(16) + "x" + file.readUInt32BE(20), icon.sizes);
   }
+});
+
+
+test("flat cache covers the viewport and remains bounded at the poles and date line", () => {
+  for (const [w, h] of [
+    [320, 568],
+    [390, 520],
+    [1366, 678],
+    [1512, 850],
+    [3840, 2160],
+    [2048, 250],
+  ]) {
+    const f = frame(w, h, false);
+    const world = viewFor("map", f);
+    const global = flatRegion(world, f, 2, false);
+    for (const lon of [-180, -170, 0, 127, 179.5]) {
+      for (const lat of [-89, -30, 0, 52, 89]) {
+        assert.ok(covers(global, { ...world, lon, lat }, f));
+        for (const scale of [minScale("map", f), 10, 35, 1000, 24000]) {
+          const c = { lon, lat, scale };
+          for (const moving of [true, false]) {
+            const region = flatRegion(c, f, 3, moving);
+            assert.ok(covers(region, c, f), JSON.stringify({ f, c, region }));
+            assert.ok(region.width <= 4096 && region.height <= 4096);
+            assert.ok(region.width * region.height <= (moving ? 2610000 : 6210000));
+          }
+        }
+      }
+    }
+  }
+});
+test("local map cache reuse crosses the date line and stops before exposing empty edges", () => {
+  const f = frame(960, 700, false);
+  const c = { lon: 179, lat: 15, scale: 40 };
+  const region = flatRegion(c, f, 1, false);
+  assert.ok(covers(region, { ...c, lon: -179 }, f));
+  assert.ok(!covers(region, { ...c, lon: -120 }, f));
+  assert.ok(!covers(region, { ...c, lat: 35 }, f));
+  assert.ok(!covers(region, { ...c, scale: 16 }, f));
 });

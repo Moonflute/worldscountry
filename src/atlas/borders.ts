@@ -76,6 +76,7 @@ export class Borders {
   private atlas: AtlasData;
   private base = new Map<string, Shape>();
   private overview = new Map<string, Shape>();
+  revision = 0;
   private detail = new Map<string, Shape>();
   private requests = new Map<string, AbortController>();
   private failures = new Map<string, number>();
@@ -115,6 +116,7 @@ export class Borders {
       const topo: Topology<{ border: GeometryObject }> = await r.json();
       if (req.signal.aborted) return;
       this.detail.set(id, shapeOf(topo, topo.objects.border, id));
+      this.revision++;
       if (this.detail.size > 18) this.detail.delete(this.detail.keys().next().value!);
       this.update();
     } catch {
@@ -124,7 +126,7 @@ export class Borders {
     }
   }
 
-  visible(extent: Extent | null, active: string | undefined, moving: boolean, density: number) {
+  prepare(extent: Extent | null, active: string | undefined, moving: boolean, density: number) {
     if (!moving && !this.atlas.year) {
       const ids = new Set<string>();
       if (active) ids.add(active);
@@ -149,6 +151,9 @@ export class Borders {
         } else void this.load(id);
       }
     }
+  }
+
+  visible(extent: Extent | null, active: string | undefined, moving: boolean, density: number) {
     const shapes: Shape[] = [];
     const displayed = new Map<string, Shape>();
     const level = moving && density < 80 ? this.overview : this.base;
@@ -191,6 +196,7 @@ export class Borders {
     c: Camera,
     f: Frame,
     shapes: Shape[],
+    moving: boolean,
     clip?: (shape: Feature) => void,
   ) {
     const cl = Math.cos(c.lat * rad),
@@ -198,6 +204,7 @@ export class Borders {
       co = Math.cos(c.lon * rad),
       so = Math.sin(c.lon * rad);
     const r = c.scale;
+    const tolerance = moving ? 1.8 : 0.55;
     ctx.beginPath();
     for (const s of shapes) {
       const v = (s.lines ??= vectors(s.data));
@@ -230,7 +237,7 @@ export class Borders {
           const x = f.x + (v[j + 2] * co - v[j] * so) * r;
           const y = f.y - (v[j + 1] * cl - front * sl) * r;
           if (!draw) ctx.moveTo(x, y);
-          else if (end || Math.abs(x - x0) + Math.abs(y - y0) > 0.55) ctx.lineTo(x, y);
+          else if (end || Math.abs(x - x0) + Math.abs(y - y0) > tolerance) ctx.lineTo(x, y);
           else continue;
           x0 = x;
           y0 = y;
