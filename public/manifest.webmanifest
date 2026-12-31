@@ -1,13 +1,13 @@
 {
   "id": "./",
-  "name": "World Atlas · 세계 지도와 퀴즈",
+  "name": "World Atlas · 세계 지리 사전",
   "short_name": "World Atlas",
   "lang": "ko",
-  "description": "세계 지도와 지구본으로 250개 국가와 지역을 탐색하고 대륙과 난이도별로 국기, 수도, 나라 모양, 위치, 인구·GDP·면적 퀴즈를 풀어보세요.",
+  "description": "세계 지도와 지구본에서 250개 국가·지역의 지리와 사회·경제 지표를 살펴보세요. 1000년부터 현재까지 일곱 시점의 지도를 비교하고 세계 퀴즈로 복습할 수 있습니다.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "theme_color": "#007c6d",
+  "theme_color": "#102739",
   "background_color": "#ffffff",
   "categories": ["education", "travel"],
   "icons": [

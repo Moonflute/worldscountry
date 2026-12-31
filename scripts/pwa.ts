@@ -1,8 +1,10 @@
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
-import { geoPath } from "d3-geo";
+import { geoPath, geoArea } from "d3-geo";
 import { feature } from "topojson-client";
+import { eras } from "../src/data/history.ts";
+import type { HistoryLayer } from "../src/data/load-era.ts";
 import type { Borders } from "../src/data/load.ts";
 
 // Precompute planar bounds at build time. Both projections can then leave
@@ -18,6 +20,20 @@ for (const topology of data.slice(2) as Borders[]) {
     const [[west, south], [east, north]] = path.bounds(shape);
     geometry.bbox = [west, south, east, north];
   }
+}
+// Precalculate ranking areas and culling boxes for on-demand maps as well.
+// The development server can compute these directly from the original layers.
+for (const { year } of eras) {
+  const file = "dist/history/" + year + ".json";
+  const layer: HistoryLayer = JSON.parse(readFileSync(file, "utf8"));
+  layer.areas = {};
+  for (const geometry of layer.objects.countries.geometries) {
+    const shape = feature(layer, geometry);
+    const [[w, s], [e, n]] = path.bounds(shape);
+    geometry.bbox = [w, s, e, n];
+    layer.areas[String(geometry.id)] = Math.round(geoArea(shape) * 6371 ** 2 * 1000) / 1000;
+  }
+  writeFileSync(file, JSON.stringify(layer));
 }
 writeFileSync("dist/data/atlas.pack", gzipSync(JSON.stringify(data), { level: 9 }));
 // Start the atlas request in parallel with JS on the first navigation.
@@ -44,6 +60,10 @@ const files = [
   "index.html",
   "atlas.svg",
   "fonts/atlas-kr.woff2",
+  "fonts/atlas-serif.woff2",
+  "data/trends.json",
+  "history/guide.json",
+  "history/find.json",
   "manifest.webmanifest",
   "icons/icon-180.png",
   "icons/icon-192.png",
@@ -59,6 +79,10 @@ const worker = readFileSync("scripts/worker.js", "utf8");
 const digest = createHash("sha256").update(worker);
 for (const file of [
   ...files,
+  ...readdirSync("dist/history")
+    .filter((f) => /^-?\d+\.json$/.test(f))
+    .sort()
+    .map((f) => "history/" + f),
   "flags.pack",
   "data/atlas.pack",
   ...["detail", "photos", "terrain"].flatMap((dir) =>

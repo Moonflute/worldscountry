@@ -8,7 +8,17 @@ export interface Statistic {
   indicator?: string;
 }
 
+export interface Period {
+  year: number;
+  subject: string | null;
+  links: string[];
+  span: number;
+  points?: Coordinates[];
+}
+
 export interface CountryRecord {
+  period?: Period;
+  profile?: string;
   code: string;
   iso2: string;
   english: string;

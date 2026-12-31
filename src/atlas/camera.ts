@@ -49,7 +49,7 @@ export function viewFor(mode: Mode, f: Frame, country?: Country): Camera {
   const [lon, lat] = country.center;
   // Longitude/latitude span for elongated, dispersed or unusually shaped countries.
   const spans: Record<string, number> = {
-    KOR: 21.5,
+    KOR: 18.5,
     JPN: 27,
     PRK: 21,
     CHN: 65,
@@ -77,7 +77,19 @@ export function viewFor(mode: Mode, f: Frame, country?: Country): Camera {
     PER: 31,
     FJI: 12,
   };
-  const span = spans[country.code] ?? clamp(Math.sqrt(country.areaKm2) / 35, 0.28, 85);
+  const span = country.period
+    ? clamp(
+        country.period.span * 1.5,
+        country.period.year <= -1000
+          ? 21
+          : country.period.links.includes("KOR")
+            ? country.period.year >= 1960
+              ? 18.5
+              : 25
+            : 6,
+        155,
+      )
+    : (spans[country.code] ?? clamp(Math.sqrt(country.areaKm2) / 35, 0.28, 85));
   const scale = clamp(
     Math.min(f.availableWidth * 1.23, f.availableHeight) / span,
     minScale(mode, f),

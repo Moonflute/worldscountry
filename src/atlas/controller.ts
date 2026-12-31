@@ -104,11 +104,7 @@ export class Controller {
   }
 
   private measure() {
-    return frame(
-      this.canvas.clientWidth,
-      this.canvas.clientHeight,
-      !!this.selection.country && !this.selection.quiz,
-    );
+    return frame(this.canvas.clientWidth, this.canvas.clientHeight, false);
   }
 
   update(selection: Selection, refocus: boolean) {

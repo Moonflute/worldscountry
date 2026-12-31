@@ -128,7 +128,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "기니만에 면한 서아프리카 국가다. 남부 삼림 지대의 카카오와 금이 주요 수출품이며 볼타강을 막은 아코솜보댐은 전력을 공급한다."
   },
   "가봉": {
     "code": "GAB",
@@ -259,7 +260,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "적도가 지나는 대서양 연안 국가로 오고웨강 유역에 열대 우림이 넓게 분포한다. 해안의 포르장티는 석유 산업의 중심지다."
   },
   "가이아나": {
     "code": "GUY",
@@ -390,7 +392,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "남아메리카 북동부 대서양 연안에서 인구 대부분이 좁은 해안 평야에 거주한다. 영국 식민 지배의 영향으로 영어를 공용어로 사용한다."
   },
   "감비아": {
     "code": "GMB",
@@ -519,7 +522,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "대서양에서 감비아강을 따라 내륙으로 길고 좁게 뻗어 있다. 바다와 접한 서쪽을 제외하면 세네갈에 둘러싸여 있다."
   },
   "건지 섬": {
     "code": "GGY",
@@ -601,7 +605,8 @@
       "fertility": null,
       "urbanPopulation": null,
       "internetUsers": null
-    }
+    },
+    "profile": "프랑스 노르망디 앞바다의 영국 왕실령이다. 건지섬과 올더니섬, 사크섬 등으로 구성되며 영국 본토와 다른 자치 제도를 갖는다."
   },
   "과들루프": {
     "code": "GLP",
@@ -676,7 +681,8 @@
       "fertility": null,
       "urbanPopulation": null,
       "internetUsers": null
-    }
+    },
+    "profile": "카리브해에 있는 프랑스 해외 데파르트망이다. 서쪽의 산악 화산섬 바스테르와 동쪽의 낮은 석회암 섬 그랑테르가 좁은 수로를 사이에 두고 마주한다."
   },
   "과테말라": {
     "code": "GTM",
@@ -808,7 +814,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "태평양 연안을 따라 화산이 줄지어 솟아 있고 북쪽 페텐 저지대에는 열대 우림이 펼쳐진다. 마야 문명의 도시 유적인 티칼이 이곳에 남아 있다."
   },
   "괌": {
     "code": "GUM",
@@ -923,7 +930,8 @@
         "indicator": "SP.URB.TOTL.IN.ZS"
       },
       "internetUsers": null
-    }
+    },
+    "profile": "서태평양 마리아나 제도 남단에 위치한 미국령 섬이다. 깊은 아프라항과 공군 기지가 있어 서태평양의 군사·수송 거점으로 쓰인다."
   },
   "그레나다": {
     "code": "GRD",
@@ -1047,7 +1055,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "카리브해 윈드워드 제도 남쪽의 섬나라다. 화산섬의 비옥한 토양에서 육두구와 카카오를 비롯한 수출 작물을 재배한다."
   },
   "그리스": {
     "code": "GRC",
@@ -1179,7 +1188,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "발칸반도 남단에서 에게해와 이오니아해의 여러 섬에 걸쳐 있다. 복잡한 해안선과 수많은 항구를 바탕으로 해운업이 발달했다."
   },
   "그린란드": {
     "code": "GRL",
@@ -1294,7 +1304,8 @@
         "indicator": "SP.URB.TOTL.IN.ZS"
       },
       "internetUsers": null
-    }
+    },
+    "profile": "북극해와 북대서양 사이에 위치한 덴마크 왕국 자치령이다. 내륙 대부분을 두꺼운 빙상이 덮어 해안 곳곳에 마을이 형성됐다."
   },
   "기니": {
     "code": "GIN",
@@ -1428,7 +1439,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "서아프리카의 푸타잘롱 고원은 세네갈강과 감비아강 수계의 발원지다. 서부에는 알루미늄 원료인 보크사이트 광산이 집중돼 있다."
   },
   "기니비사우": {
     "code": "GNB",
@@ -1559,7 +1571,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "대서양으로 흐르는 여러 강의 하구에 맹그로브 숲과 갯벌이 발달했다. 연안에는 비자고스 제도가 있고 내륙에서는 캐슈너트를 재배한다."
   },
   "나미비아": {
     "code": "NAM",
@@ -1701,7 +1714,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "대서양 연안에는 찬 벵겔라 해류의 영향을 받는 나미브 사막이 이어진다. 월비스베이항은 내륙의 이웃 나라들과 대서양을 연결한다."
   },
   "나우루": {
     "code": "NRU",
@@ -1823,7 +1837,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "적도 남쪽의 작은 산호섬 하나로 이루어진다. 내륙 고원의 인광석을 장기간 채굴한 결과 사람이 거주하거나 농사에 이용할 수 있는 땅이 제한적이다."
   },
   "나이지리아": {
     "code": "NGA",
@@ -1955,7 +1970,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "북쪽 사바나와 남쪽 기니만 사이로 니제르강이 흐른다. 하구 삼각주는 산유 지대이고 그 서쪽의 라고스는 상업과 해운의 중심지다."
   },
   "남극": {
     "code": "ATA",
@@ -2023,7 +2039,8 @@
       "fertility": null,
       "urbanPopulation": null,
       "internetUsers": null
-    }
+    },
+    "profile": "남극점을 중심으로 두꺼운 빙상이 덮인 대륙이다. 남극 조약은 이 지역의 평화적 이용과 국제 과학 연구 협력을 규정한다."
   },
   "남수단": {
     "code": "SSD",
@@ -2143,7 +2160,8 @@
         "indicator": "SP.URB.TOTL.IN.ZS"
       },
       "internetUsers": null
-    }
+    },
+    "profile": "백나일강이 국토 중앙을 흐르며 광대한 수드 습지를 이룬다. 내륙에서 생산한 원유는 북쪽 수단을 거쳐 홍해까지 이어지는 송유관에 의존해 왔다."
   },
   "남아프리카 공화국": {
     "code": "ZAF",
@@ -2304,7 +2322,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "아프리카 대륙 남단의 대서양과 인도양에 면한다. 행정부·입법부·사법부의 주요 기관이 프리토리아·케이프타운·블룸폰테인에 분산돼 있다."
   },
   "네덜란드": {
     "code": "NLD",
@@ -2435,7 +2454,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "라인강·뫼즈강·스헬더강이 북해로 흘러드는 저지대에 자리한다. 로테르담항은 해상 운송과 유럽 내륙 수운을 잇는다."
   },
   "네팔": {
     "code": "NPL",
@@ -2559,7 +2579,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "중국과 인도 사이의 내륙국이다. 북부 히말라야 고산 지대에서 남부 테라이 평원에 이르기까지 고도 차가 크다."
   },
   "노르웨이": {
     "code": "NOR",
@@ -2694,7 +2715,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "빙하가 깎은 깊은 골짜기에 바닷물이 들어와 서해안에 피오르가 발달했다. 북해의 석유·가스와 산지의 수력이 주요 에너지원이다."
   },
   "노퍽 섬": {
     "code": "NFK",
@@ -2773,7 +2795,8 @@
       "fertility": null,
       "urbanPopulation": null,
       "internetUsers": null
-    }
+    },
+    "profile": "오스트레일리아와 뉴질랜드 사이 태평양에 있는 호주 외부 영토다. 킹스턴에는 영국이 유형지로 사용하던 시기의 건축물이 남아 있다."
   },
   "누벨칼레도니": {
     "code": "NCL",
@@ -2885,7 +2908,8 @@
         "indicator": "SP.URB.TOTL.IN.ZS"
       },
       "internetUsers": null
-    }
+    },
+    "profile": "오스트레일리아 동쪽의 프랑스령 군도다. 길게 뻗은 그랑테르섬에 니켈 광산이 많고 큰 산호초가 섬 주위를 둘러싼다."
   },
   "뉴질랜드": {
     "code": "NZL",
@@ -3013,7 +3037,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "쿡 해협이 북섬과 남섬을 가른다. 북섬에는 화산과 지열 지대가, 남섬에는 서던알프스산맥과 빙하 지형이 발달했다."
   },
   "니우에": {
     "code": "NIU",
@@ -3090,7 +3115,8 @@
       "fertility": null,
       "urbanPopulation": null,
       "internetUsers": null
-    }
+    },
+    "profile": "남태평양의 융기한 산호섬으로 뉴질랜드와 자유연합 관계를 맺고 있다. 다공성 석회암으로 빗물이 스며들어 지하수가 주요 식수원이다."
   },
   "니제르": {
     "code": "NER",
@@ -3225,7 +3251,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "북부는 사하라 사막에 속한다. 남부의 반건조 지대와 수도 니아메를 지나는 니제르강 유역에 농경지와 인구가 집중된다."
   },
   "니카라과": {
     "code": "NIC",
@@ -3355,7 +3382,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "중앙아메리카에서 태평양과 카리브해에 모두 면한다. 서쪽에는 화산과 큰 호수들이 줄지어 있고 동쪽에는 넓은 열대 저지대가 펼쳐진다."
   },
   "대만": {
     "code": "TWN",
@@ -3449,7 +3477,8 @@
       "fertility": null,
       "urbanPopulation": null,
       "internetUsers": null
-    }
+    },
+    "profile": "대만섬 중앙을 높은 산맥이 남북으로 가른다. 서부 평야를 따라 타이베이와 가오슝을 잇는 교통망이 발달했고 신주 일대에는 반도체 산업이 모여 있다."
   },
   "대한민국": {
     "code": "KOR",
@@ -3585,7 +3614,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "한반도 남부에 자리하며 서해와 동해, 남해를 끼고 있다. 수도권은 한강 하류를 중심으로 발달했고, 남동 해안에는 부산항과 울산의 산업 단지가 이어진다."
   },
   "덴마크": {
     "code": "DNK",
@@ -3714,7 +3744,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "유틀란트반도와 셸란섬 등 여러 섬으로 이루어져 있다. 코펜하겐은 발트해와 북해 사이의 외레순 해협을 건너 스웨덴 말뫼와 연결된다."
   },
   "도미니카 공화국": {
     "code": "DOM",
@@ -3842,7 +3873,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "히스파니올라섬의 동부를 차지하며 서쪽으로 아이티와 접한다. 중앙 산맥 북쪽의 시바오 계곡은 비옥한 농업 지대다."
   },
   "도미니카 연방": {
     "code": "DMA",
@@ -3969,7 +4001,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "과들루프와 마르티니크 사이의 화산섬이다. 가파른 산지에 열대 우림과 온천이 발달했고 주민들은 좁은 해안 지역에 주로 거주한다."
   },
   "독일": {
     "code": "DEU",
@@ -4109,7 +4142,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "북해와 발트해에서 알프스까지 이어진다. 라인강과 유럽 내륙 수로망은 루르 공업 지대와 네덜란드의 대형 항구를 연결한다."
   },
   "동티모르": {
     "code": "TLS",
@@ -4241,7 +4275,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "티모르섬 동부와 서쪽의 월경지 오에쿠시 등을 포함한다. 산지에서 커피를 재배하고 티모르해 해저의 석유·가스 자원을 개발해 왔다."
   },
   "라오스": {
     "code": "LAO",
@@ -4374,7 +4409,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "동남아시아에서 유일한 내륙국이다. 메콩강은 태국과의 국경 일부를 이루며 지류에는 전력을 주변국에 공급하는 수력 발전소가 많다."
   },
   "라이베리아": {
     "code": "LBR",
@@ -4505,7 +4541,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "서아프리카의 대서양 연안에 위치한다. 해안 평야에서 내륙 고지대로 갈수록 고도가 높아지며 고무 재배와 철광석 채굴이 발달했다."
   },
   "라트비아": {
     "code": "LVA",
@@ -4637,7 +4674,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "발트해 동쪽에서 에스토니아와 리투아니아 사이에 있다. 다우가바강이 리가만에 닿는 지점에 수도이자 무역항인 리가가 자리한다."
   },
   "러시아": {
     "code": "RUS",
@@ -4806,7 +4844,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "동유럽에서 북아시아를 가로질러 태평양까지 뻗어 있다. 우랄산맥 서쪽에 인구가 집중되고 시베리아 횡단 철도가 동서의 도시를 잇는다."
   },
   "레바논": {
     "code": "LBN",
@@ -4938,7 +4977,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "지중해 연안의 항구 도시들과 내륙의 베카 계곡 사이를 레바논산맥이 가로막는다. 베카 계곡은 포도와 곡물을 재배하는 농업 지대다."
   },
   "레소토": {
     "code": "LSO",
@@ -5069,7 +5109,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "국경 전체가 남아프리카공화국과 맞닿은 산악 내륙국이다. 고지대에 내린 비를 댐에 모아 이웃 나라의 산업 지대로 보낸다."
   },
   "레위니옹": {
     "code": "REU",
@@ -5146,7 +5187,8 @@
       "fertility": null,
       "urbanPopulation": null,
       "internetUsers": null
-    }
+    },
+    "profile": "마다가스카르 동쪽 인도양의 프랑스 해외 데파르트망이다. 섬 남동부에 활화산이 있으며 가파른 내륙 산지를 피해 해안에 도시가 모여 있다."
   },
   "루마니아": {
     "code": "ROU",
@@ -5276,7 +5318,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "카르파티아산맥이 트란실바니아 고원을 둘러싼다. 남부 국경을 따라 흐르는 다뉴브강은 동쪽 흑해 연안에 거대한 삼각주를 만든다."
   },
   "룩셈부르크": {
     "code": "LUX",
@@ -5411,7 +5454,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "벨기에·독일·프랑스 사이의 내륙국이다. 남부 철광석을 바탕으로 철강 산업이 성장했고 오늘날에는 이웃 나라에서 국경을 넘어 출퇴근하는 사람이 많다."
   },
   "르완다": {
     "code": "RWA",
@@ -5545,7 +5589,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "아프리카 대호수 지역의 내륙국으로 구릉과 고원이 많다. 서쪽으로 키부호를 끼고 있으며 산비탈에서 커피와 차를 재배한다."
   },
   "리비아": {
     "code": "LBY",
@@ -5678,7 +5723,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "남쪽으로 사하라 사막이 넓게 펼쳐져 인구가 지중해 연안에 몰려 있다. 내륙의 지하수를 대형 관로로 해안 도시까지 운반한다."
   },
   "리투아니아": {
     "code": "LTU",
@@ -5810,7 +5856,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "발트 3국 가운데 가장 남쪽에 있다. 서쪽의 클라이페다는 쿠르슈 석호와 발트해가 만나는 곳에 발달한 항구다."
   },
   "리히텐슈타인": {
     "code": "LIE",
@@ -5928,7 +5975,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "스위스와 오스트리아 사이 라인강 계곡의 작은 공국이다. 주변 두 나라 모두 내륙국이며 스위스와 관세 동맹을 맺고 스위스 프랑을 사용한다."
   },
   "마다가스카르": {
     "code": "MDG",
@@ -6057,7 +6105,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "모잠비크 해협을 사이에 두고 아프리카 대륙과 마주하는 섬나라다. 오랫동안 대륙과 분리돼 여우원숭이를 비롯한 고유종이 많다."
   },
   "마르티니크": {
     "code": "MTQ",
@@ -6132,7 +6181,8 @@
       "fertility": null,
       "urbanPopulation": null,
       "internetUsers": null
-    }
+    },
+    "profile": "카리브해의 프랑스 해외 데파르트망이다. 북쪽의 펠레 화산은 1902년에 폭발해 당시 상업 중심지였던 생피에르를 파괴했다."
   },
   "마셜 제도": {
     "code": "MHL",
@@ -6256,7 +6306,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "중부 태평양에서 환초들이 라타크와 랄리크 두 열로 길게 분포한다. 비키니와 에네웨타크 환초는 미국의 핵실험으로 주민 이주를 겪었다."
   },
   "마요트": {
     "code": "MYT",
@@ -6333,7 +6384,8 @@
       "fertility": null,
       "urbanPopulation": null,
       "internetUsers": null
-    }
+    },
+    "profile": "모잠비크 해협 북부 코모로 제도에 속하는 섬이다. 산호초가 큰 석호를 둘러싸며 프랑스가 해외 데파르트망으로 관리한다."
   },
   "마카오": {
     "code": "MAC",
@@ -6459,7 +6511,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "주강 하구 서쪽에 있는 중국의 특별행정구다. 반도와 섬 사이의 바다를 메워 시가지를 넓혔고 관광·서비스업이 발달했다."
   },
   "말라위": {
     "code": "MWI",
@@ -6592,7 +6645,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "동부 국경의 상당 부분을 길고 깊은 말라위호가 차지한다. 호수는 어업과 수운의 중심이고 남부 시레강은 잠베지강으로 이어진다."
   },
   "말레이시아": {
     "code": "MYS",
@@ -6723,7 +6777,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "남중국해를 사이에 두고 말레이반도 남부와 보르네오섬 북부로 나뉜다. 반도 서해안의 클랑항은 말라카 해협의 주요 항구다."
   },
   "말리": {
     "code": "MLI",
@@ -6858,7 +6913,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "사하라 사막과 사헬 지대에 걸쳐 있다. 니제르강이 내륙에서 넓게 퍼져 만든 삼각주는 우기에 물에 잠기며 어업과 농업을 지탱한다."
   },
   "맨섬": {
     "code": "IMN",
@@ -6973,7 +7029,8 @@
         "indicator": "SP.URB.TOTL.IN.ZS"
       },
       "internetUsers": null
-    }
+    },
+    "profile": "아일랜드와 그레이트브리튼섬 사이 아일랜드해의 영국 왕실령이다. 자체 의회인 틴월드가 섬의 법률을 제정한다."
   },
   "멕시코": {
     "code": "MEX",
@@ -7115,7 +7172,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "북쪽으로 미국, 남쪽으로 과테말라·벨리즈와 접한다. 중부 고원에 수도가 자리하고 북부 국경을 따라 미국과 연결된 제조업 지대가 발달했다."
   },
   "모나코": {
     "code": "MCO",
@@ -7238,7 +7296,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "프랑스 남동부 지중해 연안에 자리한 도시 국가다. 산비탈과 바다 사이에 시가지가 밀집해 해안을 매립하여 가용 토지를 넓혀 왔다."
   },
   "모로코": {
     "code": "MAR",
@@ -7372,7 +7431,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "지브롤터 해협을 사이에 두고 유럽과 마주하고 대서양과 지중해 양쪽에 항구를 둔다. 아틀라스산맥을 넘으면 사하라 사막으로 이어진다."
   },
   "모리셔스": {
     "code": "MUS",
@@ -7503,7 +7563,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "인도양 남서부의 섬나라다. 사탕수수 재배를 중심으로 성장한 경제가 섬유 제조, 관광, 금융 서비스로 다변화했다."
   },
   "모리타니": {
     "code": "MRT",
@@ -7635,7 +7696,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "대서양 연안에서 사하라 사막 깊숙이 펼쳐진다. 북부 주에라트 광산에서 캔 철광석은 사막을 가로지르는 철도로 누아디부항까지 운반된다."
   },
   "모잠비크": {
     "code": "MOZ",
@@ -7769,7 +7831,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "인도양을 따라 남북으로 해안선이 길게 이어진다. 베이라와 나칼라 항구는 철도와 도로로 짐바브웨·말라위 등 내륙국과 연결된다."
   },
   "몬테네그로": {
     "code": "MNE",
@@ -7899,7 +7962,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "디나르알프스산맥에서 아드리아해로 급하게 낮아지는 지형이다. 산으로 둘러싸인 코토르만에는 베네치아의 영향을 받은 항구 도시가 남아 있다."
   },
   "몬트세랫": {
     "code": "MSR",
@@ -7979,7 +8043,8 @@
       "fertility": null,
       "urbanPopulation": null,
       "internetUsers": null
-    }
+    },
+    "profile": "카리브해의 영국 해외 영토다. 1995년에 시작된 수프리에르힐스 화산의 분화로 남부의 플리머스를 떠나 북부로 주민과 행정 기능이 이동했다."
   },
   "몰도바": {
     "code": "MDA",
@@ -8109,7 +8174,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "루마니아와 우크라이나 사이의 내륙국이다. 프루트강과 드네스트르강 사이의 구릉 지대에서 포도 재배와 포도주 생산이 발달했다."
   },
   "몰디브": {
     "code": "MDV",
@@ -8236,7 +8302,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "인도양의 산호초가 고리 모양으로 자라 만든 환초가 남북으로 이어진다. 섬의 고도가 낮고 담수원이 적어 식수 확보와 해수면 상승이 중요한 과제다."
   },
   "몰타": {
     "code": "MLT",
@@ -8364,7 +8431,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "시칠리아섬과 북아프리카 사이의 군도다. 수도 발레타 양쪽의 깊은 만은 지중해를 동서로 오가는 배들의 기항지로 이용돼 왔다."
   },
   "몽골": {
     "code": "MNG",
@@ -8494,7 +8562,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "러시아와 중국 사이의 내륙국이다. 초원의 이동 목축과 남부 고비 일대의 석탄·구리 광업이 발달했고 인구는 울란바토르에 집중된다."
   },
   "미국": {
     "code": "USA",
@@ -8655,7 +8724,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "북아메리카의 대서양 연안과 태평양 연안을 잇는 연방 국가다. 미시시피강 수계는 중부 농업 지대를 멕시코만의 항구와 연결한다."
   },
   "미국령 군소 제도": {
     "code": "UMI",
@@ -8719,7 +8789,8 @@
       "fertility": null,
       "urbanPopulation": null,
       "internetUsers": null
-    }
+    },
+    "profile": "태평양의 미드웨이 환초와 카리브해의 나배사섬 등 서로 멀리 떨어진 작은 섬들을 통계상 한데 묶은 지역이다."
   },
   "미국령 버진아일랜드": {
     "code": "VIR",
@@ -8833,7 +8904,8 @@
         "indicator": "SP.URB.TOTL.IN.ZS"
       },
       "internetUsers": null
-    }
+    },
+    "profile": "카리브해에서 푸에르토리코 동쪽에 있는 미국령 섬들이다. 세인트토머스섬의 샬럿아말리에는 깊은 천연 항만이 있어 많은 크루즈선이 기항한다."
   },
   "미얀마": {
     "code": "MMR",
@@ -8962,7 +9034,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "이라와디강이 북쪽 산지에서 남쪽 삼각주로 흐른다. 강을 따라 도시와 논이 이어지고 서부 해안은 벵골만에 면한다."
   },
   "미크로네시아": {
     "code": "FSM",
@@ -9091,7 +9164,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "서태평양에 흩어진 야프·추크·폰페이·코스라에 네 주가 연방을 이룬다. 높은 화산섬과 낮은 산호섬이 함께 분포한다."
   },
   "바누아투": {
     "code": "VUT",
@@ -9214,7 +9288,8 @@
         "indicator": "SP.URB.TOTL.IN.ZS"
       },
       "internetUsers": null
-    }
+    },
+    "profile": "남서태평양의 판 경계를 따라 여러 화산섬이 이어진다. 탄나섬의 야수르산처럼 현재도 활동하는 화산이 있고 지진이 자주 발생한다."
   },
   "바레인": {
     "code": "BHR",
@@ -9341,7 +9416,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "페르시아만의 섬나라로 긴 해상 도로를 통해 사우디아라비아와 연결된다. 진주 채취와 해상 무역의 중심지였고 오늘날에는 금융과 석유 정제업이 발달했다."
   },
   "바베이도스": {
     "code": "BRB",
@@ -9465,7 +9541,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "소앤틸리스 제도 동쪽의 산호 석회암 섬이다. 사탕수수 재배와 설탕 생산을 중심으로 형성된 경제에서 오늘날에는 관광과 서비스업 비중이 크다."
   },
   "바티칸 시국": {
     "code": "VAT",
@@ -9548,7 +9625,8 @@
       "fertility": null,
       "urbanPopulation": null,
       "internetUsers": null
-    }
+    },
+    "profile": "이탈리아 로마 시내에 둘러싸인 세계에서 면적이 가장 작은 주권 국가다. 교황청의 주요 기관과 성 베드로 대성당이 자리한다."
   },
   "바하마": {
     "code": "BHS",
@@ -9676,7 +9754,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "플로리다반도 남동쪽에서 쿠바 북쪽으로 이어지는 군도다. 얕은 바다 위에 수많은 섬과 모래톱이 발달했고 미국과 가까워 관광이 활발하다."
   },
   "방글라데시": {
     "code": "BGD",
@@ -9806,7 +9885,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "갠지스강과 브라마푸트라강 등이 벵골만에 만든 삼각주에 자리한다. 비옥한 충적지는 벼농사에 유리하지만 우기에는 홍수에 취약하다."
   },
   "버뮤다": {
     "code": "BMU",
@@ -9918,7 +9998,8 @@
         "indicator": "SP.URB.TOTL.IN.ZS"
       },
       "internetUsers": null
-    }
+    },
+    "profile": "북대서양에서 미국 동해안 동쪽에 떨어져 있는 영국 해외 영토다. 산호초가 둘러싼 섬들이 다리로 연결되며 국제 보험업이 발달했다."
   },
   "베냉": {
     "code": "BEN",
@@ -10050,7 +10131,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "기니만에서 북쪽 니제르강까지 이어진다. 공식 수도는 포르토노보이고 서쪽의 항구 도시 코토누에 주요 정부 기관과 상업 시설이 모여 있다."
   },
   "베네수엘라": {
     "code": "VEN",
@@ -10181,7 +10263,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "북쪽은 카리브해에 면하고 오리노코강 유역에는 넓은 열대 초원이 펼쳐진다. 서부 마라카이보호 일대와 오리노코강 북쪽에 대형 유전이 있다."
   },
   "베트남": {
     "code": "VNM",
@@ -10314,7 +10397,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "동남아시아의 동쪽 해안을 따라 남북으로 길게 뻗어 있다. 북쪽 홍강 삼각주와 남쪽 메콩강 삼각주가 주요 농업·인구 중심지다."
   },
   "벨기에": {
     "code": "BEL",
@@ -10450,7 +10534,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "북부 플란데런은 네덜란드어, 남부 왈로니아는 프랑스어를 주로 쓴다. 두 언어가 공용어인 브뤼셀에는 유럽연합의 주요 기관이 모여 있다."
   },
   "벨라루스": {
     "code": "BLR",
@@ -10585,7 +10670,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "동유럽 평원에 위치한 내륙국이다. 발트해와 흑해로 흐르는 강들의 분수계가 지나며 남부에는 프리퍄티강 유역의 습지가 펼쳐진다."
   },
   "벨리즈": {
     "code": "BLZ",
@@ -10715,7 +10801,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "중앙아메리카 카리브해 연안의 영어 사용 국가다. 해안과 나란히 이어진 보초와 환초가 수산업과 해양 관광의 기반이 된다."
   },
   "보스니아 헤르체고비나": {
     "code": "BIH",
@@ -10846,7 +10933,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "디나르알프스산맥의 계곡을 따라 도시들이 발달했다. 해안 대부분이 크로아티아에 속해 네움 부근의 짧은 해안으로 아드리아해에 닿는다."
   },
   "보츠와나": {
     "code": "BWA",
@@ -10979,7 +11067,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "칼라하리 사막이 넓게 펼쳐진 내륙국이다. 북서쪽에서는 오카방고강이 바다로 흘러가지 않고 사막 안에서 거대한 습지를 만든다."
   },
   "볼리비아": {
     "code": "BOL",
@@ -11122,7 +11211,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "서부 안데스 고원에서 동부 아마존 저지대까지 고도 차가 크다. 남서부 우유니 소금 사막 지하의 염수에는 리튬이 녹아 있다."
   },
   "부룬디": {
     "code": "BDI",
@@ -11254,7 +11344,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "탕가니카호 북동쪽의 산악 내륙국이다. 호숫가의 부줌부라는 상업과 수운의 중심지이며 고지대에서는 커피와 차를 재배한다."
   },
   "부르키나파소": {
     "code": "BFA",
@@ -11385,7 +11476,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "서아프리카 사헬과 사바나에 걸친 내륙국이다. 남서쪽 보보디울라소와 수도 와가두구는 철도를 통해 코트디부아르의 아비장항과 연결된다."
   },
   "부베 섬": {
     "code": "BVT",
@@ -11446,7 +11538,8 @@
       "fertility": null,
       "urbanPopulation": null,
       "internetUsers": null
-    }
+    },
+    "profile": "남대서양 남부의 노르웨이령 화산섬이다. 육지에서 멀리 떨어져 있고 섬 대부분이 빙하로 덮여 있어 상주 인구가 없다."
   },
   "부탄": {
     "code": "BTN",
@@ -11577,7 +11670,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "히말라야산맥의 남쪽 사면에 자리하며 고도에 따라 기후와 식생이 크게 달라진다. 낙차가 큰 강에서 생산한 전력을 인도에 수출한다."
   },
   "북마리아나 제도": {
     "code": "MNP",
@@ -11694,7 +11788,8 @@
         "indicator": "SP.URB.TOTL.IN.ZS"
       },
       "internetUsers": null
-    }
+    },
+    "profile": "괌 북쪽으로 길게 이어지는 마리아나 제도의 미국 자치령이다. 남쪽 사이판·티니안·로타섬에 대부분의 인구가 모여 있다."
   },
   "북마케도니아": {
     "code": "MKD",
@@ -11827,7 +11922,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "발칸반도 중부의 산악 내륙국이다. 수도 스코페를 지나는 바르다르강 계곡은 세르비아에서 그리스의 에게해 연안으로 이어지는 통로다."
   },
   "북한": {
     "code": "PRK",
@@ -11942,7 +12038,8 @@
         "indicator": "SP.URB.TOTL.IN.ZS"
       },
       "internetUsers": null
-    }
+    },
+    "profile": "한반도 북부에서 압록강과 두만강을 따라 중국·러시아와 접한다. 동부에는 산지가 많고 서쪽 대동강 유역에는 평양과 농경지가 발달했다."
   },
   "불가리아": {
     "code": "BGR",
@@ -12075,7 +12172,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "북쪽으로 다뉴브강을 따라 루마니아와 접하고 동쪽은 흑해에 면한다. 발칸산맥 남쪽 카잔러크 일대는 장미유 생산으로 유명하다."
   },
   "브라질": {
     "code": "BRA",
@@ -12229,7 +12327,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "북부에는 아마존강 유역이 펼쳐진다. 남동부의 상파울루와 리우데자네이루는 대서양을 향한 산업·상업 중심지이고, 수도 브라질리아는 내륙에 있다."
   },
   "브루나이": {
     "code": "BRN",
@@ -12359,7 +12458,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "보르네오섬 북부에서 말레이시아 영토를 사이에 두고 두 부분으로 나뉜다. 남중국해 연안의 석유와 천연가스가 주요 수출 자원이다."
   },
   "사모아": {
     "code": "WSM",
@@ -12482,7 +12582,8 @@
         "indicator": "SP.URB.TOTL.IN.ZS"
       },
       "internetUsers": null
-    }
+    },
+    "profile": "남태평양의 사바이섬과 우폴루섬을 중심으로 한 섬나라다. 2011년 날짜변경선의 서쪽으로 표준시를 바꿔 호주·뉴질랜드와 업무일을 맞췄다."
   },
   "사우디아라비아": {
     "code": "SAU",
@@ -12619,7 +12720,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "아라비아반도 중앙의 고원과 사막을 사이에 두고 홍해와 페르시아만에 면한다. 서부에는 이슬람 성지 메카와 메디나가, 동부에는 대규모 유전이 있다."
   },
   "사우스조지아 사우스샌드위치 제도": {
     "code": "SGS",
@@ -12691,7 +12793,8 @@
       "fertility": null,
       "urbanPopulation": null,
       "internetUsers": null
-    }
+    },
+    "profile": "남대서양 남부에 위치한 영국 관리 지역이다. 사우스조지아섬에는 과거 포경 기지의 흔적과 대규모 펭귄·물개 번식지가 남아 있다."
   },
   "산마리노": {
     "code": "SMR",
@@ -12818,7 +12921,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "이탈리아에 둘러싸인 작은 공화국이다. 아펜니노산맥 동쪽 티타노산의 세 봉우리에 세워진 요새가 오랜 자치의 상징이다."
   },
   "상투메 프린시페": {
     "code": "STP",
@@ -12945,7 +13049,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "적도 부근 기니만의 두 화산섬을 중심으로 이루어진다. 온난하고 비가 많은 산기슭에서 카카오 재배가 발달했다."
   },
   "생마르탱": {
     "code": "MAF",
@@ -13060,7 +13165,8 @@
         "indicator": "SP.URB.TOTL.IN.ZS"
       },
       "internetUsers": null
-    }
+    },
+    "profile": "카리브해 생마르탱섬 북부의 프랑스 자치 지역이다. 같은 섬의 남쪽에는 네덜란드 왕국을 구성하는 신트마르턴이 있다."
   },
   "생바르텔레미": {
     "code": "BLM",
@@ -13137,7 +13243,8 @@
       "fertility": null,
       "urbanPopulation": null,
       "internetUsers": null
-    }
+    },
+    "profile": "푸에르토리코 동쪽 소앤틸리스 제도의 작은 프랑스령 섬이다. 수도 구스타비아라는 이름에는 과거 스웨덴 통치의 흔적이 남아 있다."
   },
   "생피에르 미클롱": {
     "code": "SPM",
@@ -13212,7 +13319,8 @@
       "fertility": null,
       "urbanPopulation": null,
       "internetUsers": null
-    }
+    },
+    "profile": "캐나다 뉴펀들랜드섬 바로 남쪽에 있는 프랑스 자치 지역이다. 북대서양의 대구 어장인 그랜드뱅크스와 가까워 어업 기지로 성장했다."
   },
   "서사하라": {
     "code": "ESH",
@@ -13300,7 +13408,8 @@
       "fertility": null,
       "urbanPopulation": null,
       "internetUsers": null
-    }
+    },
+    "profile": "사하라 사막 서쪽 끝에서 대서양에 면한다. 모로코와 폴리사리오 전선 사이의 영유권 분쟁이 이어지며 유엔 비자치 지역 목록에 올라 있다."
   },
   "세네갈": {
     "code": "SEN",
@@ -13433,7 +13542,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "아프리카 대륙 서쪽 끝의 카프베르반도에 수도 다카르가 있다. 남부 카자망스 지역과 북부 사이에 이웃 나라 감비아가 깊이 들어와 있다."
   },
   "세르비아": {
     "code": "SRB",
@@ -13570,7 +13680,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "도나우강과 사바강이 만나는 곳에 수도 베오그라드가 자리한다. 북쪽 보이보디나는 판노니아 평원의 비옥한 곡창 지대다."
   },
   "세이셸": {
     "code": "SYC",
@@ -13700,7 +13811,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "인도양에 흩어진 섬나라다. 화강암으로 이루어진 안쪽 섬들과 바깥쪽 산호섬들로 나뉘며 마헤섬에 수도와 인구가 집중된다."
   },
   "세인트루시아": {
     "code": "LCA",
@@ -13824,7 +13936,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "카리브해 동쪽의 산악 화산섬이다. 남서부 해안에 솟은 두 봉우리 피통은 화산 활동으로 만들어진 섬의 지형을 보여 준다."
   },
   "세인트빈센트 그레나딘": {
     "code": "VCT",
@@ -13948,7 +14061,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "카리브해의 세인트빈센트섬과 남쪽으로 이어지는 그레나딘 제도 일부로 구성된다. 본섬 북부에는 활화산 라수프리에르가 있다."
   },
   "세인트키츠 네비스": {
     "code": "KNA",
@@ -14075,7 +14189,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "카리브해의 두 화산섬이 좁은 해협을 사이에 두고 연방을 이룬다. 과거 사탕수수 운반에 쓰인 세인트키츠섬의 철도는 관광용으로 이용된다."
   },
   "세인트헬레나": {
     "code": "SHN",
@@ -14152,7 +14267,8 @@
       "fertility": null,
       "urbanPopulation": null,
       "internetUsers": null
-    }
+    },
+    "profile": "남대서양의 세인트헬레나섬은 유럽과 아시아를 잇는 범선들의 중간 기항지였다. 어센션섬과 트리스탄다쿠냐 등도 같은 영국 해외 영토에 속한다."
   },
   "소말리아": {
     "code": "SOM",
@@ -14279,7 +14395,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "아프리카의 뿔에서 아덴만과 인도양에 면한다. 북부의 건조한 초원에서는 목축이, 남부 주바강과 셰벨레강 유역에서는 농업이 발달했다."
   },
   "솔로몬 제도": {
     "code": "SLB",
@@ -14403,7 +14520,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "뉴기니섬 동쪽으로 산지가 많은 섬들이 길게 늘어서 있다. 과달카날섬 북쪽 해안에 수도이자 항구인 호니아라가 있다."
   },
   "수단": {
     "code": "SDN",
@@ -14534,7 +14652,8 @@
         "indicator": "SP.URB.TOTL.IN.ZS"
       },
       "internetUsers": null
-    }
+    },
+    "profile": "수도 하르툼에서 청나일강과 백나일강이 합류해 북쪽 이집트로 흐른다. 동부의 포트수단은 홍해로 통하는 무역항이다."
   },
   "수리남": {
     "code": "SUR",
@@ -14665,7 +14784,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "남아메리카 대서양 연안에 위치한 네덜란드어 사용 국가다. 남쪽 내륙은 울창한 열대 우림으로 덮여 있고 인구는 북부 해안 평야에 집중된다."
   },
   "스리랑카": {
     "code": "LKA",
@@ -14800,7 +14920,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "인도 남쪽의 섬나라다. 중앙 고원은 차 재배지로 유명하고, 서해안 콜롬보항은 인도양을 지나는 화물선의 환적 거점이다."
   },
   "스발바르 얀마옌 제도": {
     "code": "SJM",
@@ -14877,7 +14998,8 @@
       "fertility": null,
       "urbanPopulation": null,
       "internetUsers": null
-    }
+    },
+    "profile": "북극해의 스발바르 제도와 북대서양의 얀마옌섬을 묶은 통계 지역이다. 두 지역은 노르웨이가 서로 다른 체계로 관리한다."
   },
   "스웨덴": {
     "code": "SWE",
@@ -15007,7 +15129,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "북쪽에는 철광석 광산과 침엽수림이 많고 남쪽에는 도시와 경작지가 모여 있다. 수도 스톡홀름은 멜라렌호와 발트해를 연결하는 섬들 위에 발달했다."
   },
   "스위스": {
     "code": "CHE",
@@ -15147,7 +15270,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "남쪽 알프스산맥과 북서쪽 쥐라산맥 사이의 고원에 취리히·베른 등 도시가 모여 있다. 알프스를 관통하는 철도 터널은 유럽 남북의 화물 운송을 잇는다."
   },
   "스페인": {
     "code": "ESP",
@@ -15284,7 +15408,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "이베리아반도 중앙의 메세타 고원에 수도 마드리드가 있다. 지중해와 대서양 양쪽에 면하며 아프리카 북서쪽 카나리아 제도도 포함한다."
   },
   "슬로바키아": {
     "code": "SVK",
@@ -15417,7 +15542,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "북부에는 타트라산맥이 솟아 있다. 남서부의 수도 브라티슬라바는 오스트리아와 헝가리 국경 가까이 다뉴브강을 따라 발달했다."
   },
   "슬로베니아": {
     "code": "SVN",
@@ -15549,7 +15675,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "알프스와 아드리아해, 판노니아 평원이 만나는 곳이다. 남서부 크라스 고원의 석회암 지형에서 지리 용어 ‘카르스트’가 유래했다."
   },
   "시리아": {
     "code": "SYR",
@@ -15669,7 +15796,8 @@
         "indicator": "SP.URB.TOTL.IN.ZS"
       },
       "internetUsers": null
-    }
+    },
+    "profile": "서쪽의 지중해 연안과 동쪽의 건조한 내륙 사이에 산맥이 놓여 있다. 북동부를 지나는 유프라테스강은 관개 농업에 필요한 물을 공급한다."
   },
   "시에라리온": {
     "code": "SLE",
@@ -15799,7 +15927,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "대서양 연안의 깊은 하구에 수도 프리타운이 자리한다. 내륙 동부는 다이아몬드 산지이며 북부에는 철광석 광산이 있다."
   },
   "신트마르턴": {
     "code": "SXM",
@@ -15916,7 +16045,8 @@
         "indicator": "SP.URB.TOTL.IN.ZS"
       },
       "internetUsers": null
-    }
+    },
+    "profile": "카리브해의 한 섬을 북쪽의 프랑스령 생마르탱과 나눠 쓰는 네덜란드 왕국 구성국이다. 남서쪽 국제공항은 두 지역을 연결하는 관문이다."
   },
   "싱가포르": {
     "code": "SGP",
@@ -16051,7 +16181,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "말레이반도 남단, 말라카 해협에서 남중국해로 나가는 길목에 위치한 도시 국가다. 항만과 물류, 금융 서비스가 발달했다."
   },
   "아랍에미리트": {
     "code": "ARE",
@@ -16183,7 +16314,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "아부다비와 두바이 등 일곱 토후국이 연방을 구성한다. 아부다비는 석유 생산, 두바이는 항만·항공을 통한 국제 교역의 중심지다."
   },
   "아루바": {
     "code": "ABW",
@@ -16296,7 +16428,8 @@
         "indicator": "SP.URB.TOTL.IN.ZS"
       },
       "internetUsers": null
-    }
+    },
+    "profile": "베네수엘라 북쪽의 건조한 섬으로 네덜란드 왕국을 구성하는 나라 중 하나다. 서남쪽의 모래 해변을 따라 관광 산업이 발달했다."
   },
   "아르메니아": {
     "code": "ARM",
@@ -16428,7 +16561,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "흑해와 카스피해 사이 남캅카스의 산악 내륙국이다. 아라스강 유역의 평야에 농경지와 수도 예레반이 자리한다."
   },
   "아르헨티나": {
     "code": "ARG",
@@ -16573,7 +16707,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "안데스산맥 동쪽에서 대서양까지 펼쳐진다. 비옥한 팜파스 초원에서 생산한 곡물과 축산물이 라플라타강 하구의 항구를 통해 수출된다."
   },
   "아메리칸사모아": {
     "code": "ASM",
@@ -16687,7 +16822,8 @@
         "indicator": "SP.URB.TOTL.IN.ZS"
       },
       "internetUsers": null
-    }
+    },
+    "profile": "남태평양 사모아 제도의 동부를 차지하는 미국령 지역이다. 투투일라섬의 파고파고만은 산으로 둘러싸인 깊은 천연 항만이다."
   },
   "아이슬란드": {
     "code": "ISL",
@@ -16813,7 +16949,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "북아메리카판과 유라시아판이 벌어지는 대서양 중앙 해령 위의 섬나라다. 화산 활동으로 얻는 지열을 주택 난방과 발전에 활용한다."
   },
   "아이티": {
     "code": "HTI",
@@ -16944,7 +17081,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "히스파니올라섬 서부의 산악 국가다. 프랑스 식민지의 노예 봉기에서 시작된 혁명을 거쳐 1804년에 독립을 선언했다."
   },
   "아일랜드": {
     "code": "IRL",
@@ -17075,7 +17213,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "아일랜드섬의 대부분을 차지하며 북동부의 영국령 북아일랜드와 육상 국경을 맞댄다. 습윤한 해양성 기후와 넓은 목초지 덕분에 낙농업이 발달했다."
   },
   "아제르바이잔": {
     "code": "AZE",
@@ -17210,7 +17349,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "카스피해 서쪽 연안의 바쿠를 중심으로 석유 산업이 발달했다. 나히체반 자치공화국은 아르메니아를 사이에 두고 본토와 떨어져 있다."
   },
   "아프가니스탄": {
     "code": "AFG",
@@ -17347,7 +17487,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "힌두쿠시산맥이 국토를 가로지른다. 남아시아와 중앙아시아를 오가는 육로가 산길과 하천 계곡을 따라 형성되었다."
   },
   "안도라": {
     "code": "AND",
@@ -17471,7 +17612,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "프랑스와 스페인 사이 피레네산맥에 있는 공국이다. 좁은 계곡을 따라 마을이 이어지며 산악 관광과 겨울 스포츠가 주요 산업이다."
   },
   "알바니아": {
     "code": "ALB",
@@ -17603,7 +17745,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "아드리아해와 이오니아해가 만나는 발칸반도 서쪽에 있다. 산지가 많은 내륙과 달리 서부 해안 평야에는 농경지와 주요 도시가 집중된다."
   },
   "알제리": {
     "code": "DZA",
@@ -17739,7 +17882,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "지중해 연안의 좁은 평야와 아틀라스산맥 일대에 도시가 집중된다. 내륙 사하라 사막에서 생산한 천연가스를 해저 가스관으로 유럽에 보낸다."
   },
   "앙골라": {
     "code": "AGO",
@@ -17871,7 +18015,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "대서양 연안과 내륙의 높은 고원 사이에 급경사가 발달했다. 북쪽의 산유 지역 카빈다는 콩고 민주 공화국 영토를 사이에 두고 본토와 떨어져 있다."
   },
   "앤티가 바부다": {
     "code": "ATG",
@@ -17995,7 +18140,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "카리브해의 앤티가섬과 북쪽의 낮고 평탄한 바부다섬이 중심이다. 앤티가 남부의 잉글리시하버에는 영국 해군의 옛 조선소가 남아 있다."
   },
   "앵귈라": {
     "code": "AIA",
@@ -18075,7 +18221,8 @@
       "fertility": null,
       "urbanPopulation": null,
       "internetUsers": null
-    }
+    },
+    "profile": "카리브해 북동부 생마르탱섬 북쪽의 영국 해외 영토다. 길고 낮은 산호 석회암 섬으로 모래 해변을 중심으로 관광업이 발달했다."
   },
   "에리트레아": {
     "code": "ERI",
@@ -18196,7 +18343,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "홍해 서안을 따라 긴 해안선과 여러 섬이 이어진다. 해안 저지대와 달리 수도 아스마라는 해발 2천 미터가 넘는 고원에 있다."
   },
   "에스와티니": {
     "code": "SWZ",
@@ -18329,7 +18477,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "남아프리카공화국과 모잠비크 사이의 내륙 왕국이다. 서부 산지에서 동부 저지대로 흐르는 강의 물을 이용해 사탕수수를 재배한다."
   },
   "에스토니아": {
     "code": "EST",
@@ -18459,7 +18608,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "핀란드만을 사이에 두고 핀란드와 마주한다. 수도 탈린은 중세 한자 동맹의 무역항이었고 지금도 헬싱키와 여객선이 오간다."
   },
   "에콰도르": {
     "code": "ECU",
@@ -18590,7 +18740,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "적도가 가로지르는 나라로 안데스산맥을 경계로 태평양 연안과 아마존 저지대가 나뉜다. 본토에서 서쪽으로 약 천 킬로미터 떨어진 갈라파고스 제도도 포함한다."
   },
   "에티오피아": {
     "code": "ETH",
@@ -18724,7 +18875,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "에티오피아 고원의 타나호에서 청나일강이 시작된다. 바다로 나가는 화물은 아디스아바바와 이웃 지부티의 항구를 잇는 철도와 도로를 주로 이용한다."
   },
   "엘살바도르": {
     "code": "SLV",
@@ -18854,7 +19006,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "중앙아메리카에서 태평양에만 면한 나라다. 내륙에 화산이 줄지어 있고 고지대의 비옥한 화산 토양에서 커피를 재배한다."
   },
   "영국": {
     "code": "GBR",
@@ -18988,7 +19141,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "그레이트브리튼섬과 아일랜드섬 북동부를 중심으로 한 연합 왕국이다. 잉글랜드·스코틀랜드·웨일스·북아일랜드로 구성된다."
   },
   "영국령 버진아일랜드": {
     "code": "VGB",
@@ -19094,7 +19248,8 @@
         "indicator": "SP.URB.TOTL.IN.ZS"
       },
       "internetUsers": null
-    }
+    },
+    "profile": "카리브해 북동쪽의 영국 해외 영토다. 토르톨라섬과 주변 섬 사이의 바람과 잔잔한 수역을 이용한 요트 관광이 발달했다."
   },
   "영국령 인도양 지역": {
     "code": "IOT",
@@ -19166,7 +19321,8 @@
       "fertility": null,
       "urbanPopulation": null,
       "internetUsers": null
-    }
+    },
+    "profile": "인도양 중앙의 차고스 제도를 가리키는 통계상 명칭이다. 남쪽 디에고가르시아 환초에는 대형 선박과 항공기가 이용하는 군사 기지가 있다."
   },
   "예멘": {
     "code": "YEM",
@@ -19276,7 +19432,8 @@
         "indicator": "SP.URB.TOTL.IN.ZS"
       },
       "internetUsers": null
-    }
+    },
+    "profile": "홍해와 아덴만을 잇는 바브엘만데브 해협의 동쪽에 위치한다. 서부 고원에는 계단식 경작지와 오래된 도시들이 분포한다."
   },
   "오만": {
     "code": "OMN",
@@ -19407,7 +19564,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "아라비아반도 남동쪽에서 아라비아해를 바라본다. 본토에서 떨어진 무산담반도는 페르시아만 입구인 호르무즈 해협을 마주한다."
   },
   "오스트리아": {
     "code": "AUT",
@@ -19543,7 +19701,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "동알프스산맥이 국토의 큰 부분을 차지한다. 동쪽 다뉴브강 유역에 위치한 빈은 중부 유럽과 흑해 방면을 잇는 교통 거점이다."
   },
   "온두라스": {
     "code": "HND",
@@ -19674,7 +19833,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "북쪽의 긴 카리브해 해안과 남쪽 폰세카만의 짧은 태평양 해안을 가진다. 북부 해안에는 바나나 농장과 수출 항구가 발달했다."
   },
   "올란드 제도": {
     "code": "ALA",
@@ -19749,7 +19909,8 @@
       "fertility": null,
       "urbanPopulation": null,
       "internetUsers": null
-    }
+    },
+    "profile": "스웨덴과 핀란드 사이 보트니아만 입구의 군도다. 핀란드에 속하지만 스웨덴어를 공용어로 쓰고 독자적인 의회를 둔다."
   },
   "왈리스 퓌튀나": {
     "code": "WLF",
@@ -19826,7 +19987,8 @@
       "fertility": null,
       "urbanPopulation": null,
       "internetUsers": null
-    }
+    },
+    "profile": "피지와 사모아 사이에 있는 프랑스 자치 지역이다. 산호초가 둘러싼 왈리스섬과 산지가 발달한 퓌튀나섬 등이 서로 떨어져 있다."
   },
   "요르단": {
     "code": "JOR",
@@ -19960,7 +20122,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "서쪽 요르단강 계곡과 동쪽 사막 사이의 고원에 수도 암만이 있다. 남단의 아카바는 홍해로 이어지는 유일한 해항이다."
   },
   "우간다": {
     "code": "UGA",
@@ -20094,7 +20257,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "빅토리아호 북쪽에 자리한 내륙국이다. 진자 부근에서 호수를 빠져나온 물이 여러 호수와 폭포를 지나 백나일강 수계로 이어진다."
   },
   "우루과이": {
     "code": "URY",
@@ -20224,7 +20388,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "브라질과 아르헨티나 사이의 완만한 초원 지대에서 소와 양을 기른다. 수도 몬테비데오는 라플라타강 하구의 항구 도시다."
   },
   "우즈베키스탄": {
     "code": "UZB",
@@ -20360,7 +20525,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "카자흐스탄 등 주변국도 모두 내륙국이어서 바다까지 가려면 두 나라 이상을 거친다. 사마르칸트와 부하라는 실크로드의 교역 도시로 성장했다."
   },
   "우크라이나": {
     "code": "UKR",
@@ -20494,7 +20660,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "드니프로강이 국토를 남북으로 가로질러 흑해로 흐른다. 비옥한 흑토 지대에서 생산한 곡물을 수출하는 데 남부 항구와 다뉴브강 수운이 중요하다."
   },
   "이라크": {
     "code": "IRQ",
@@ -20632,7 +20799,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "티그리스강과 유프라테스강이 흐르는 메소포타미아 평야에서 관개 농업이 발달했다. 두 강은 남부에서 만나 페르시아만으로 흐른다."
   },
   "이란": {
     "code": "IRN",
@@ -20768,7 +20936,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "카스피해와 페르시아만 사이에 넓은 고원이 펼쳐진다. 자그로스산맥 남서쪽에는 유전이 많고 남동쪽 해안은 호르무즈 해협에 면한다."
   },
   "이스라엘": {
     "code": "ISR",
@@ -20903,7 +21072,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "지중해 동쪽 해안 평야에 텔아비브와 하이파 등 대도시가 발달했다. 남부 네게브 사막을 지나면 아카바만의 항구 에일라트에 닿는다."
   },
   "이집트": {
     "code": "EGY",
@@ -21036,7 +21206,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "나일강 유역과 삼각주에 인구가 집중된다. 시나이반도 서쪽의 수에즈 운하는 지중해와 홍해를 이어 유럽과 아시아 사이의 항로를 단축한다."
   },
   "이탈리아": {
     "code": "ITA",
@@ -21172,7 +21343,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "지중해 중앙으로 돌출한 반도와 시칠리아·사르데냐 등을 포함한다. 북부 포강 평야는 알프스와 아펜니노산맥 사이에 놓인 농업·공업 중심지다."
   },
   "인도": {
     "code": "IND",
@@ -21309,7 +21481,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "북쪽으로 히말라야산맥을 등지고 남쪽으로 인도양에 돌출한 반도 국가다. 인더스강과 갠지스강이 만든 북부 평원에는 인구가 밀집해 있다."
   },
   "인도네시아": {
     "code": "IDN",
@@ -21443,7 +21616,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "인도양과 태평양 사이에 수많은 섬으로 이루어져 있다. 인구는 자바섬에 집중되어 있으며 서쪽의 말라카 해협은 주요 국제 항로다."
   },
   "일본": {
     "code": "JPN",
@@ -21573,7 +21747,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "홋카이도·혼슈·시코쿠·규슈를 중심으로 한 섬나라다. 산지가 많아 도쿄만에서 오사카만과 북규슈로 이어지는 태평양 연안에 대도시와 산업이 모여 있다."
   },
   "자메이카": {
     "code": "JAM",
@@ -21698,7 +21873,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "쿠바 남쪽 카리브해의 섬나라다. 동부 블루마운틴스에서는 고산지 커피를 재배하고 내륙에서는 알루미늄의 원료인 보크사이트를 채굴한다."
   },
   "잠비아": {
     "code": "ZMB",
@@ -21834,7 +22010,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "북부의 구리 광산 지대는 국경을 넘어 콩고 민주 공화국까지 이어진다. 남쪽 잠베지강에는 짐바브웨와 공유하는 빅토리아 폭포가 있다."
   },
   "저지 섬": {
     "code": "JEY",
@@ -21915,7 +22092,8 @@
       "fertility": null,
       "urbanPopulation": null,
       "internetUsers": null
-    }
+    },
+    "profile": "프랑스 코탕탱반도 서쪽의 영국 왕실령이다. 채널 제도에서 가장 큰 섬이며 큰 조차로 썰물 때 넓은 암초와 모래밭이 드러난다."
   },
   "적도 기니": {
     "code": "GNQ",
@@ -22049,7 +22227,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "아프리카 대륙의 리오무니 지역과 기니만의 여러 섬으로 구성된다. 비오코섬은 자국 대륙부보다 카메룬 해안에 더 가깝다."
   },
   "조지아": {
     "code": "GEO",
@@ -22180,7 +22359,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "흑해에서 대캅카스산맥 남쪽을 따라 카스피해 방면으로 이어지는 교통로에 위치한다. 수도 트빌리시는 쿠라강 계곡을 따라 성장했다."
   },
   "중국": {
     "code": "CHN",
@@ -22331,7 +22511,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "동아시아에서 중앙아시아까지 이어지는 광대한 영토를 가진다. 서부의 고원·사막과 대조적으로 동부의 황허·창장 유역과 연해 지역에 인구와 산업이 집중된다."
   },
   "중앙아프리카 공화국": {
     "code": "CAF",
@@ -22464,7 +22645,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "차드호 유역과 콩고강 유역 사이의 내륙국이다. 수도 방기를 지나는 우방기강은 남부 국경의 일부를 이루고 콩고강과 합류한다."
   },
   "지부티": {
     "code": "DJI",
@@ -22597,7 +22779,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "홍해와 아덴만이 연결되는 해협 부근에 위치한다. 지부티의 항만과 철도는 내륙국 에티오피아의 수출입 화물을 처리한다."
   },
   "지브롤터": {
     "code": "GIB",
@@ -22693,7 +22876,8 @@
         "indicator": "SP.URB.TOTL.IN.ZS"
       },
       "internetUsers": null
-    }
+    },
+    "profile": "이베리아반도 남단에 자리한 영국 해외 영토다. 대서양과 지중해를 잇는 지브롤터 해협 건너편으로 북아프리카가 보인다."
   },
   "짐바브웨": {
     "code": "ZWE",
@@ -22840,7 +23024,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "북쪽 잠베지강과 남쪽 림포포강 사이의 고원에 자리한다. 수도 하라레와 남서쪽 불라와요를 잇는 고지대에 주요 도시가 모여 있다."
   },
   "차드": {
     "code": "TCD",
@@ -22976,7 +23161,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "북쪽 사하라 사막에서 남쪽 사바나까지 기후가 크게 바뀐다. 남부를 흐르는 샤리강은 이웃 나라들과 공유하는 차드호의 주요 수원이다."
   },
   "체코": {
     "code": "CZE",
@@ -23109,7 +23295,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "보헤미아 분지와 모라비아 지역을 중심으로 한 내륙국이다. 이곳에서 흘러나간 물은 엘베강·오데르강·다뉴브강 수계를 따라 서로 다른 세 바다에 닿는다."
   },
   "칠레": {
     "code": "CHL",
@@ -23243,7 +23430,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "안데스산맥과 태평양 사이로 국토가 길고 좁게 뻗어 있다. 북부 아타카마 사막에는 구리 광산이 많고 중부의 지중해성 기후 지역에서는 포도를 재배한다."
   },
   "카리브 네덜란드": {
     "code": "BES",
@@ -23333,7 +23521,8 @@
       "fertility": null,
       "urbanPopulation": null,
       "internetUsers": null
-    }
+    },
+    "profile": "보네르·신트외스타티위스·사바 세 섬은 네덜란드의 특별 공공 단체다. 보네르는 남미 연안에, 나머지 두 섬은 카리브해 북동쪽에 있다."
   },
   "카메룬": {
     "code": "CMR",
@@ -23469,7 +23658,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "기니만의 열대 우림에서 북쪽 차드호의 건조 지대까지 이어진다. 두알라항은 카메룬과 내륙의 차드·중앙아프리카 공화국을 위한 무역항이다."
   },
   "카보베르데": {
     "code": "CPV",
@@ -23596,7 +23786,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "세네갈 서쪽 대서양의 화산섬들로 이루어진다. 강수량이 적고 일정하지 않아 식수 공급에 해수 담수화가 중요한 역할을 한다."
   },
   "카자흐스탄": {
     "code": "KAZ",
@@ -23738,7 +23929,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "카스피해에서 알타이산맥까지 뻗은 세계 최대 면적의 내륙국이다. 북부 초원에는 밀 재배지가, 서부에는 유전과 가스전이 많다."
   },
   "카타르": {
     "code": "QAT",
@@ -23868,7 +24060,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "아라비아반도에서 페르시아만으로 뻗은 작은 반도다. 북동쪽 해상 가스전과 라스라판의 액화 시설을 바탕으로 천연가스를 수출한다."
   },
   "캄보디아": {
     "code": "KHM",
@@ -24000,7 +24193,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "우기에 메콩강 수위가 높아지면 톤레사프강의 물길이 바뀌어 호수가 크게 넓어진다. 호수와 주변 저지대는 어업과 벼농사의 중심지다."
   },
   "캐나다": {
     "code": "CAN",
@@ -24150,7 +24344,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "대서양·태평양·북극해에 면한다. 남쪽 오대호와 세인트로렌스강을 따라 토론토·몬트리올 등 인구와 산업의 중심지가 이어진다."
   },
   "케냐": {
     "code": "KEN",
@@ -24284,7 +24479,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "인도양 연안에서 내륙 고원으로 갈수록 고도가 높아진다. 몸바사항에서 수도 나이로비를 지나 우간다로 이어지는 교통로가 동아프리카 물류의 중심축이다."
   },
   "케이맨 제도": {
     "code": "CYM",
@@ -24396,7 +24592,8 @@
         "indicator": "SP.URB.TOTL.IN.ZS"
       },
       "internetUsers": null
-    }
+    },
+    "profile": "쿠바 남쪽의 세 섬으로 구성된 영국 해외 영토다. 그랜드케이맨섬의 조지타운을 중심으로 국제 금융업과 크루즈 관광이 발달했다."
   },
   "코모로": {
     "code": "COM",
@@ -24527,7 +24724,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "아프리카 대륙과 마다가스카르 사이의 모잠비크 해협 북부에 있다. 화산섬의 비옥한 토양에서 정향과 향수 원료인 일랑일랑을 재배한다."
   },
   "코소보": {
     "code": "XKX",
@@ -24655,7 +24853,8 @@
         "indicator": "SP.URB.TOTL.IN.ZS"
       },
       "internetUsers": null
-    }
+    },
+    "profile": "발칸반도 중앙의 산맥으로 둘러싸인 두 분지에 도시와 경작지가 모여 있다. 2008년 독립을 선언했으며 국가 승인 여부는 나라에 따라 다르다."
   },
   "코스타리카": {
     "code": "CRI",
@@ -24785,7 +24984,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "카리브해와 태평양 사이의 산맥에 여러 화산이 솟아 있다. 수도 산호세가 있는 중앙 계곡에 인구가 집중되며 두 해안과 산지에 국립공원이 많다."
   },
   "코코스 제도": {
     "code": "CCK",
@@ -24862,7 +25062,8 @@
       "fertility": null,
       "urbanPopulation": null,
       "internetUsers": null
-    }
+    },
+    "profile": "인도양 동부의 두 환초로 이루어진 호주 외부 영토다. 사람이 주로 사는 남쪽 환초의 웨스트섬과 홈섬은 석호를 사이에 두고 마주한다."
   },
   "코트디부아르": {
     "code": "CIV",
@@ -24995,7 +25196,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "남부의 습윤한 삼림 지대는 세계적인 카카오 산지다. 공식 수도는 내륙의 야무수크로이며 해안의 아비장은 상업과 해운의 중심지다."
   },
   "콜롬비아": {
     "code": "COL",
@@ -25128,7 +25330,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "남아메리카에서 태평양과 카리브해 양쪽에 해안선을 가진 유일한 나라다. 북쪽으로 갈라지는 안데스산맥의 산비탈에 커피 재배지가 발달했다."
   },
   "콩고 공화국": {
     "code": "COG",
@@ -25264,7 +25467,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "콩고강을 사이에 두고 수도 브라자빌과 이웃 나라의 수도 킨샤사가 마주한다. 급류가 많은 하류 구간을 피해 철도가 대서양 연안 푸앵트누아르까지 이어진다."
   },
   "콩고 민주 공화국": {
     "code": "COD",
@@ -25405,7 +25609,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "콩고강과 지류가 거대한 열대 우림을 통과하며 내륙의 주요 교통로가 된다. 남동부에는 구리와 코발트가 풍부한 광산 지대가 있다."
   },
   "쿠바": {
     "code": "CUB",
@@ -25524,7 +25729,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "플로리다 해협과 유카탄 해협을 끼고 멕시코만 입구에 자리한 카리브해 최대의 섬나라다. 북서쪽 아바나는 대서양 항로의 주요 기항지로 성장했다."
   },
   "쿠웨이트": {
     "code": "KWT",
@@ -25654,7 +25860,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "페르시아만 북서쪽에서 이라크·사우디아라비아와 접한다. 남부의 부르간 유전과 해안의 수출 항구가 석유 산업을 지탱한다."
   },
   "쿡 제도": {
     "code": "COK",
@@ -25737,7 +25944,8 @@
       "fertility": null,
       "urbanPopulation": null,
       "internetUsers": null
-    }
+    },
+    "profile": "남태평양의 열다섯 섬으로 구성되며 뉴질랜드와 자유연합 관계에 있다. 북쪽에는 낮은 환초가 많고 남쪽의 라로통가섬에 인구가 집중된다."
   },
   "퀴라소": {
     "code": "CUW",
@@ -25854,7 +26062,8 @@
         "indicator": "SP.URB.TOTL.IN.ZS"
       },
       "internetUsers": null
-    }
+    },
+    "profile": "베네수엘라 북쪽의 네덜란드 왕국 구성국이다. 수도 빌렘스타트에서는 좁은 수로가 카리브해와 내륙의 넓은 천연 항만을 잇는다."
   },
   "크로아티아": {
     "code": "HRV",
@@ -25987,7 +26196,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "북동쪽 판노니아 평원과 길게 이어진 아드리아해 연안을 함께 가진다. 해안 산맥과 나란히 섬들이 늘어선 달마티아 지역은 주요 관광지다."
   },
   "크리스마스 섬": {
     "code": "CXR",
@@ -26064,7 +26274,8 @@
       "fertility": null,
       "urbanPopulation": null,
       "internetUsers": null
-    }
+    },
+    "profile": "인도네시아 자바섬 남쪽 인도양의 호주 외부 영토다. 우기가 시작되면 붉은 육지게가 번식을 위해 열대 우림에서 바다로 이동한다."
   },
   "키르기스스탄": {
     "code": "KGZ",
@@ -26198,7 +26409,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "톈산산맥의 산지와 분지로 이루어진 내륙국이다. 동부에는 고산 호수 이식쿨이 있고 남서쪽은 페르가나 분지로 이어진다."
   },
   "키리바시": {
     "code": "KIR",
@@ -26329,7 +26541,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "길버트·피닉스·라인 제도가 적도와 경도 180도 양쪽에 걸쳐 있다. 날짜변경선이 동쪽으로 크게 휘어 세 군도가 같은 날짜를 쓸 수 있다."
   },
   "키프로스": {
     "code": "CYP",
@@ -26459,7 +26672,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "지중해 동부에서 아나톨리아반도 남쪽에 위치한 섬이다. 수도 니코시아를 가로지르는 유엔 완충 지대가 남북을 나눈다."
   },
   "타지키스탄": {
     "code": "TJK",
@@ -26593,7 +26807,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "동부에 파미르고원이 솟아 있고 서쪽 계곡과 분지에 주요 도시가 모여 있다. 고산 지대에서 발원한 강은 수력 발전의 기반이다."
   },
   "탄자니아": {
     "code": "TZA",
@@ -26730,7 +26945,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "동아프리카 대륙부인 탕가니카와 인도양의 잔지바르가 연합해 형성된 국가다. 다르에스살람항은 잠비아 등 내륙국 물류도 담당한다."
   },
   "태국": {
     "code": "THA",
@@ -26864,7 +27080,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "중부의 짜오프라야강 평야는 주요 벼농사 지대다. 하구 가까이 자리한 방콕은 타이만을 향한 항구를 중심으로 성장했다."
   },
   "터크스 케이커스 제도": {
     "code": "TCA",
@@ -26976,7 +27193,8 @@
         "indicator": "SP.URB.TOTL.IN.ZS"
       },
       "internetUsers": null
-    }
+    },
+    "profile": "바하마 남동쪽의 영국 해외 영토다. 얕은 바다 위로 솟은 산호섬들에는 바닷물을 증발시켜 소금을 생산하던 염전이 남아 있다."
   },
   "토고": {
     "code": "TGO",
@@ -27107,7 +27325,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "기니만의 짧은 해안에서 북쪽으로 길게 뻗어 있다. 수도 로메의 항구는 부르키나파소와 니제르 등 내륙 국가의 화물도 처리한다."
   },
   "토켈라우": {
     "code": "TKL",
@@ -27184,7 +27403,8 @@
       "fertility": null,
       "urbanPopulation": null,
       "internetUsers": null
-    }
+    },
+    "profile": "사모아 북쪽의 세 환초로 이루어진 뉴질랜드 관할 지역이다. 공항이 없어 외부와의 여객·화물 운송은 선박에 의존한다."
   },
   "통가": {
     "code": "TON",
@@ -27312,7 +27532,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "남태평양의 섬들이 남북으로 이어지는 왕국이다. 서쪽에는 활화산이 있는 섬들이, 동쪽에는 산호 석회암으로 이루어진 섬들이 많다."
   },
   "투르크메니스탄": {
     "code": "TKM",
@@ -27431,7 +27652,8 @@
         "indicator": "SP.URB.TOTL.IN.ZS"
       },
       "internetUsers": null
-    }
+    },
+    "profile": "국토의 대부분을 카라쿰 사막이 차지한다. 아무다리야강에서 끌어온 물로 농사를 짓고 내륙의 천연가스를 가스관으로 수출한다."
   },
   "투발루": {
     "code": "TUV",
@@ -27545,7 +27767,8 @@
         "indicator": "SP.URB.TOTL.IN.ZS"
       },
       "internetUsers": null
-    }
+    },
+    "profile": "적도 남쪽에 낮은 산호섬과 환초 아홉 곳이 흩어져 있다. 담수원이 한정돼 빗물을 모아 쓰며 해수 침투는 농경지에도 영향을 준다."
   },
   "튀니지": {
     "code": "TUN",
@@ -27675,7 +27898,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "북아프리카에서 시칠리아 해협을 사이에 두고 이탈리아와 마주한다. 북부의 곡물 지대와 중부의 올리브 재배지를 지나 남쪽으로 가면 사하라 사막에 이른다."
   },
   "튀르키예": {
     "code": "TUR",
@@ -27815,7 +28039,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "보스포루스 해협과 다르다넬스 해협을 사이에 두고 유럽과 아시아에 걸쳐 있다. 두 해협은 흑해에서 지중해로 나가는 바닷길이다."
   },
   "트리니다드 토바고": {
     "code": "TTO",
@@ -27942,7 +28167,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "베네수엘라와 가까운 두 섬을 중심으로 이루어진다. 트리니다드섬 일대의 석유와 천연가스를 바탕으로 석유화학과 액화천연가스 산업이 발달했다."
   },
   "파나마": {
     "code": "PAN",
@@ -28073,7 +28299,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "북아메리카와 남아메리카를 잇는 지협에 자리한다. 파나마 운하는 카리브해와 태평양 사이를 가로지른다."
   },
   "파라과이": {
     "code": "PRY",
@@ -28206,7 +28433,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "남아메리카 중앙의 내륙국이다. 파라과이강을 따라 대서양으로 나가는 수운이 발달했고 파라나강의 이타이푸댐을 브라질과 공유한다."
   },
   "파키스탄": {
     "code": "PAK",
@@ -28340,7 +28568,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "북부 카라코람산맥에서 남쪽 아라비아해로 이어지는 인더스강 유역에 거대한 관개 수로망이 발달했다. 남부 카라치는 주요 무역항이다."
   },
   "파푸아뉴기니": {
     "code": "PNG",
@@ -28474,7 +28703,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "뉴기니섬의 동쪽과 주변 여러 섬을 차지한다. 험준한 산맥과 깊은 계곡으로 지역 간 이동이 어려웠고 수백 개 언어가 오늘날까지 쓰인다."
   },
   "팔라우": {
     "code": "PLW",
@@ -28603,7 +28833,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "필리핀 동쪽 서태평양의 군도 국가다. 남부 록아일랜드에는 산호 석회암이 침식돼 버섯처럼 보이는 작은 섬과 해수 호수가 발달했다."
   },
   "팔레스타인": {
     "code": "PSE",
@@ -28738,7 +28969,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "지중해 연안의 가자 지구와 요르단강 서안 지구가 서로 떨어져 있다. 두 지역 사이의 이동과 교역은 국경 통제와 분쟁의 영향을 크게 받는다."
   },
   "페로 제도": {
     "code": "FRO",
@@ -28853,7 +29085,8 @@
         "indicator": "SP.URB.TOTL.IN.ZS"
       },
       "internetUsers": null
-    }
+    },
+    "profile": "스코틀랜드와 아이슬란드 사이 북대서양의 덴마크 왕국 자치령이다. 가파른 해안 절벽과 깊은 만이 발달했고 어업과 연어 양식이 중요하다."
   },
   "페루": {
     "code": "PER",
@@ -28989,7 +29222,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "태평양 연안의 건조한 평야와 동쪽 아마존 열대 우림 사이에 안데스산맥이 솟아 있다. 연안을 따라 흐르는 차가운 페루 해류는 풍부한 어장을 만든다."
   },
   "포르투갈": {
     "code": "PRT",
@@ -29120,7 +29354,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "이베리아반도 서쪽의 대서양 연안 국가다. 테주강 하구의 리스본과 도루강 하구의 포르투가 대표적인 항구 도시다."
   },
   "포클랜드 제도": {
     "code": "FLK",
@@ -29195,7 +29430,8 @@
       "fertility": null,
       "urbanPopulation": null,
       "internetUsers": null
-    }
+    },
+    "profile": "남대서양 아르헨티나 동쪽에 위치한 군도다. 영국이 관리하며 아르헨티나도 말비나스라는 이름으로 영유권을 주장한다."
   },
   "폴란드": {
     "code": "POL",
@@ -29330,7 +29566,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "북유럽 평원에서 남쪽 카르파티아산맥까지 이어진다. 비스와강은 크라쿠프와 바르샤바를 거쳐 발트해의 그단스크만으로 흐른다."
   },
   "푸에르토리코": {
     "code": "PRI",
@@ -29451,7 +29688,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "대앤틸리스 제도 동쪽의 미국 자치령이다. 섬 중앙을 산맥이 가로지르며 북쪽 산후안만을 중심으로 항구와 대도시가 발달했다."
   },
   "프랑스": {
     "code": "FRA",
@@ -29587,7 +29825,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "유럽 본토는 대서양과 지중해 양쪽을 향한다. 센강 유역의 파리가 정치와 경제의 중심이며 남아메리카와 인도양 등지에도 영토가 있다."
   },
   "프랑스령 기아나": {
     "code": "GUF",
@@ -29667,7 +29906,8 @@
       "fertility": null,
       "urbanPopulation": null,
       "internetUsers": null
-    }
+    },
+    "profile": "브라질과 수리남 사이의 프랑스 해외 데파르트망이다. 적도와 가까워 지구 자전 속도를 활용하기 좋은 쿠루 해안에 우주 발사장이 들어섰다."
   },
   "프랑스령 남부와 남극 지역": {
     "code": "ATF",
@@ -29739,7 +29979,8 @@
       "fertility": null,
       "urbanPopulation": null,
       "internetUsers": null
-    }
+    },
+    "profile": "인도양 남부의 케르겔렌 제도 등 프랑스가 관리하는 여러 섬과 남극의 영유권 주장 지역을 묶은 행정 단위다. 여러 섬에 과학 기지가 있다."
   },
   "프랑스령 폴리네시아": {
     "code": "PYF",
@@ -29853,7 +30094,8 @@
         "indicator": "SP.URB.TOTL.IN.ZS"
       },
       "internetUsers": null
-    }
+    },
+    "profile": "남태평양의 여러 군도에 흩어진 프랑스 자치 지역이다. 타히티섬의 파페에테가 행정 중심지이며 투아모투 제도의 석호에서는 흑진주를 양식한다."
   },
   "피지": {
     "code": "FJI",
@@ -29984,7 +30226,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "남태평양 멜라네시아 동부의 섬나라다. 비티레부섬에서 무역풍을 맞는 남동부는 비가 많고 상대적으로 건조한 서부에는 사탕수수밭이 펼쳐진다."
   },
   "핀란드": {
     "code": "FIN",
@@ -30117,7 +30360,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "빙하가 깎아 만든 호수와 침엽수림이 국토 곳곳에 펼쳐진다. 남동부 사이마호 일대에는 목재를 가공하는 제지 산업이 발달했다."
   },
   "필리핀": {
     "code": "PHL",
@@ -30246,7 +30490,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "서태평양에 펼쳐진 군도 국가로 루손섬과 민다나오섬 사이에 비사야 제도가 있다. 섬 사이를 잇는 해운이 사람과 물자의 이동에 중요하다."
   },
   "핏케언 제도": {
     "code": "PCN",
@@ -30323,7 +30568,8 @@
       "fertility": null,
       "urbanPopulation": null,
       "internetUsers": null
-    }
+    },
+    "profile": "남태평양 동부의 네 섬으로 이루어진 영국 해외 영토다. 상주 주민이 있는 핏케언섬에는 공항이 없어 선박으로만 접근할 수 있다."
   },
   "허드 맥도널드 제도": {
     "code": "HMD",
@@ -30385,7 +30631,8 @@
       "fertility": null,
       "urbanPopulation": null,
       "internetUsers": null
-    }
+    },
+    "profile": "인도양 남부의 호주령 무인도들이다. 허드섬에서는 활화산 봉우리와 해안까지 뻗은 빙하를 한 섬에서 볼 수 있다."
   },
   "헝가리": {
     "code": "HUN",
@@ -30517,7 +30764,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "카르파티아 분지의 내륙국으로 동쪽에는 대평원이 펼쳐진다. 다뉴브강을 사이에 두고 서쪽의 부다와 동쪽의 페스트가 합쳐져 수도가 되었다."
   },
   "호주": {
     "code": "AUS",
@@ -30656,7 +30904,8 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "인도양과 태평양 사이에 위치한다. 내륙은 건조하고 시드니와 멜버른을 비롯한 대도시가 동부·남동부 해안을 따라 발달했다."
   },
   "홍콩": {
     "code": "HKG",
@@ -30788,6 +31037,7 @@
         "source": "World Bank",
         "indicator": "IT.NET.USER.ZS"
       }
-    }
+    },
+    "profile": "주강 하구 동쪽의 중국 특별행정구다. 홍콩섬과 가우룽반도 사이의 빅토리아항을 중심으로 해운과 국제 금융이 발달했다."
   }
 }

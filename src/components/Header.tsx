@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ArrowUpRight, Bookmark, Search, Shuffle, Trophy, X } from "lucide-react";
 import type { Catalog, Country } from "../data/catalog";
+import { dateLabel, yearDisplay } from "../data/history";
+import { getReferences, type Reference } from "../data/guide";
 import { Flag } from "./Flag";
 import { useDismiss } from "./useDismiss";
 
 interface HeaderProps {
   catalog: Catalog;
+  home: () => void;
+  year?: number;
   choose: (c: Country) => void;
   saved: Country[];
   current?: Country;
@@ -15,7 +19,11 @@ interface HeaderProps {
 function Result({ country }: { country: Country }) {
   return (
     <>
-      <Flag country={country} />
+      {country.period ? (
+        <span className="year-code">{yearDisplay(country.period.year)}</span>
+      ) : (
+        <Flag country={country} />
+      )}
       <span className="result-name">
         {country.name}
         <small>
@@ -23,21 +31,53 @@ function Result({ country }: { country: Country }) {
           {country.capitals.length > 0 && " · " + country.capitals.map((c) => c.ko).join(", ")}
         </small>
       </span>
-      <span className="result-code">{country.code}</span>
+      {!country.period && <span className="result-code">{country.code}</span>}
     </>
   );
 }
 
-function CountrySearch({ catalog, choose }: HeaderProps) {
+function CountrySearch({ catalog, choose, year }: HeaderProps) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [index, setIndex] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const ref = useDismiss(open, () => setOpen(false));
-  const results = catalog.search(query);
+  const [refs, setRefs] = useState<Reference[]>([]);
+  useEffect(() => {
+    if (!open || refs.length) return;
+    let active = true;
+    getReferences()
+      .then((items) => {
+        if (active) setRefs(items);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [open, refs.length]);
+  const term = query.trim().replaceAll(" ", "").toLowerCase();
+  const local = catalog.search(query);
+  const names = new Set(local.map((c) => c.name));
+  const other = term
+    ? refs
+        .filter(
+          (r) =>
+            !names.has(r.name) &&
+            (r.name.replaceAll(" ", "").includes(term) ||
+              r.english.toLowerCase().replaceAll(" ", "").includes(term)),
+        )
+        .sort((a, b) => Number(b.name === query) - Number(a.name === query))
+        .slice(0, 12)
+    : [];
+  const results: (Country | Reference)[] = [...local, ...other];
+  if (other[0]?.name === query && local[0]?.name !== query) {
+    results.splice(local.length, 1);
+    results.unshift(other[0]);
+  }
 
-  function pick(country: Country) {
-    choose(country);
+  function pick(country: Country | Reference) {
+    if ("year" in country) location.hash = country.code;
+    else choose(country);
     setQuery("");
     setIndex(0);
     setOpen(false);
@@ -93,8 +133,8 @@ function CountrySearch({ catalog, choose }: HeaderProps) {
           role="combobox"
           autoComplete="off"
           aria-autocomplete="list"
-          aria-label="국가명 또는 수도 검색"
-          placeholder="국가명 또는 수도 검색"
+          aria-label={year ? "역사 국가 또는 지역 검색" : "국가명 또는 수도 검색"}
+          placeholder={year ? dateLabel(year) + " 검색" : "국가명·수도·옛 나라 검색"}
           value={query}
           aria-expanded={open}
           aria-controls="countries"
@@ -147,7 +187,18 @@ function CountrySearch({ catalog, choose }: HeaderProps) {
                 }}
                 onClick={() => pick(c)}
               >
-                <Result country={c} />
+                {"year" in c ? (
+                  <>
+                    <span className="year-code">{yearDisplay(c.year)}</span>
+                    <span className="result-name">
+                      {c.name}
+                      <small>{c.english}</small>
+                    </span>
+                    <span className="result-code">역사</span>
+                  </>
+                ) : (
+                  <Result country={c} />
+                )}
               </button>
             ))}
           </div>
@@ -169,19 +220,32 @@ export function Header(props: HeaderProps) {
   const [open, setOpen] = useState(false);
   const savedRef = useDismiss(open, () => setOpen(false));
   function random() {
-    const pool = catalog.countries.filter((c) => c.code !== current?.code && c.unMember);
+    const pool = catalog.countries.filter(
+      (c) => c.code !== current?.code && (props.year || c.unMember),
+    );
     choose(pool[Math.floor(Math.random() * pool.length)]);
   }
 
   return (
     <header>
-      <button
-        className="brand"
-        aria-label="World Atlas 홈"
-        onClick={() => choose(catalog.byCode.get("KOR")!)}
-      >
-        <img src="./atlas.svg" width="39" height="39" alt="" />
+      <button className="brand" aria-label="World Atlas 홈" onClick={props.home}>
+        <svg
+          viewBox="0 0 40 40"
+          width="37"
+          height="37"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.45"
+          aria-hidden
+        >
+          <g transform="rotate(-24 20 20)">
+            <circle cx="20" cy="20" r="17" />
+            <ellipse cx="20" cy="20" rx="9" ry="17" />
+            <path d="M3 20h34M20 3v34M6 10q14 7 28 0M6 30q14-7 28 0" />
+          </g>
+        </svg>
         <span>World Atlas</span>
+        <small>세계 지리 사전</small>
       </button>
       <CountrySearch {...props} />
       <nav aria-label="국가 탐색">

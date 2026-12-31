@@ -1,3 +1,4 @@
+import { temporal } from "./temporal.ts";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { difficultyOf } from "../src/data/difficulty.ts";
@@ -9,7 +10,7 @@ export function populate(db: DatabaseSync) {
   const data: CountryDatabase = JSON.parse(readFileSync("public/data/countries.json", "utf8"));
   db.exec(`
     PRAGMA foreign_keys = ON;
-    PRAGMA user_version = 2;
+    PRAGMA user_version = 3;
     BEGIN;
     CREATE TABLE countries (
       name TEXT PRIMARY KEY,
@@ -104,5 +105,6 @@ export function populate(db: DatabaseSync) {
   for (const c of Object.values(data)) {
     for (const neighbor of c.borders) border.run(c.code, neighbor);
   }
+  temporal(db, data);
   db.exec("COMMIT");
 }

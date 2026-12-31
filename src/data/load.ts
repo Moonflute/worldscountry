@@ -47,4 +47,7 @@ export async function loadAtlas() {
     overview,
   };
 }
-export type AtlasData = Awaited<ReturnType<typeof loadAtlas>>;
+export type AtlasData = Awaited<ReturnType<typeof loadAtlas>> & {
+  year?: number;
+  rivers?: import("geojson").Feature<import("geojson").MultiLineString>;
+};

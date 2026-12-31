@@ -32,6 +32,33 @@ test("SQLite export supports lookup, joins, and GDP quizzes without external fil
         .get()?.difficulty,
       "하",
     );
+    assert.equal(db.prepare("PRAGMA user_version").get()?.user_version, 3);
+    assert.equal(db.prepare("SELECT COUNT(*) n FROM atlas_eras").get()?.n, 28);
+    assert.equal(
+      db.prepare("SELECT COUNT(*) n FROM atlas_versions WHERE era='now' AND profile IS NOT NULL").get()
+        ?.n,
+      250,
+    );
+    assert.equal(db.prepare("SELECT COUNT(*) n FROM atlas_versions WHERE entity='joseon'").get()?.n, 7);
+    assert.equal(
+      db.prepare("SELECT name FROM atlas_versions WHERE era='bc3000' AND entity='indus'").get()?.name,
+      "인더스 문명",
+    );
+    assert.equal(
+      db.prepare("SELECT target FROM atlas_events WHERE origin='joseon' AND year=1897").get()?.target,
+      "korean-empire",
+    );
+    assert.equal(
+      db
+        .prepare("SELECT value FROM wdi_series WHERE year=1960 AND metric='population' AND code='KOR'")
+        .get()?.value,
+      25012374,
+    );
+    assert.equal(db.prepare("SELECT count(*) n FROM atlas_events WHERE origin='ussr'").get()?.n, 15);
+    assert.equal(
+      db.prepare("SELECT COUNT(*) n FROM atlas_locations WHERE version='H1500-055'").get()?.n,
+      2,
+    );
     assert.deepEqual(db.prepare("PRAGMA foreign_key_check").all(), []);
   } finally {
     db.close();

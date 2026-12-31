@@ -88,8 +88,10 @@ export class Borders {
     this.update = update;
     for (const g of atlas.borders.objects.countries.geometries)
       this.base.set(String(g.id), shapeOf(atlas.borders, g));
-    for (const g of atlas.overview.objects.countries.geometries)
-      this.overview.set(String(g.id), shapeOf(atlas.overview, g));
+    if (atlas.overview === atlas.borders) this.overview = this.base;
+    else
+      for (const g of atlas.overview.objects.countries.geometries)
+        this.overview.set(String(g.id), shapeOf(atlas.overview, g));
     this.displayed = this.base;
   }
   dispose() {
@@ -123,7 +125,7 @@ export class Borders {
   }
 
   visible(extent: Extent | null, active: string | undefined, moving: boolean, density: number) {
-    if (!moving) {
+    if (!moving && !this.atlas.year) {
       const ids = new Set<string>();
       if (active) ids.add(active);
       if (extent && density > 64) {

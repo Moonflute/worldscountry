@@ -8,6 +8,10 @@ import { CountryPanel } from "./components/CountryPanel";
 import { Sources } from "./components/Sources";
 import "@fontsource-variable/manrope";
 import "./style.css";
+import "./reader.css";
+import { useReader } from "./components/useReader";
+import { dateLabel, yearKey } from "./data/history";
+import { Timeline } from "./components/Timeline";
 
 import { Trophy, X } from "lucide-react";
 import type { Round, Guess } from "./quiz/game";
@@ -16,6 +20,7 @@ import { conquestKey, readConquest } from "./quiz/conquered";
 import { regionViews } from "./quiz/regions";
 
 // Deep links load the game code alongside the atlas. Map-only visits defer it.
+const HistoryPanel = lazy(() => import("./components/HistoryPanel"));
 const loadQuiz = () => import("./quiz/Quiz").then((module) => ({ default: module.Quiz }));
 const initialQuiz = quizPage() ? loadQuiz() : undefined;
 const Quiz = lazy(() => initialQuiz ?? loadQuiz());
@@ -41,12 +46,8 @@ function savedCountries() {
 
 function App({ atlas }: { atlas: AtlasData }) {
   const { catalog } = atlas;
-  const route = () => {
-    const hash = location.hash.slice(1).toUpperCase();
-    return hash === "WORLD" ? undefined : catalog.byCode.get(hash) || catalog.byCode.get("KOR");
-  };
-  const [country, setCountry] = useState(route);
-  const [focusId, setFocusId] = useState(0);
+  const { view, country, focusId, choose, travel, loading, error, year, stop, refocus } =
+    useReader(atlas);
   const [quiz, setQuiz] = useState<QuizPage | undefined>(quizPage);
   const [conquered, setConquered] = useState(() => readConquest(catalog));
   const [inspected, inspect] = useState<Country>();
@@ -56,15 +57,20 @@ function App({ atlas }: { atlas: AtlasData }) {
   const mapQuiz = !!quiz && activeQuestion?.kind === "map";
   const answered = !!(round && round.answers[round.index]);
   const openQuiz = () => {
+    stop();
     history.pushState(null, "", "#quiz");
     setQuiz("quiz");
     setRound(undefined);
   };
   const exit = () => {
-    history.replaceState(null, "", "#" + (country?.code ?? "world"));
+    history.replaceState(
+      null,
+      "",
+      "#" + (country?.code ?? (year ? yearKey(year) + "-world" : "world")),
+    );
     setQuiz(undefined);
     setRound(undefined);
-    setFocusId((id) => id + 1);
+    refocus();
   };
   const pick = useCallback((choice: Guess) => {
     setRound((r) => (r ? answer(r, choice) : r));
@@ -103,21 +109,12 @@ function App({ atlas }: { atlas: AtlasData }) {
     return () => window.removeEventListener("storage", update);
   }, [catalog]);
 
-  const choose = useCallback((next?: Country) => {
-    const hash = "#" + (next?.code ?? "world");
-    if (location.hash !== hash) history.pushState(null, "", hash);
-    setCountry(next);
-    setFocusId((id) => id + 1);
-  }, []);
-
   useEffect(() => {
     const pop = () => {
       const page = quizPage();
       setQuiz(page);
       inspect(undefined);
       setRound(undefined);
-      if (!page) setCountry(route());
-      setFocusId((id) => id + 1);
     };
     window.addEventListener("hashchange", pop);
     return () => window.removeEventListener("hashchange", pop);
@@ -125,7 +122,7 @@ function App({ atlas }: { atlas: AtlasData }) {
 
   const title = quiz
     ? { quiz: "세계 퀴즈", conquest: "정복 지도", daily: "오늘의 퀴즈", survival: "서바이벌" }[quiz]
-    : (country?.name ?? "세계 지도");
+    : (year ? dateLabel(year) + " · " : "") + (country?.name ?? "세계 지도");
   useEffect(() => {
     document.title = title + " · World Atlas";
   }, [title]);
@@ -141,6 +138,12 @@ function App({ atlas }: { atlas: AtlasData }) {
       setTemporary(true);
     }
   }
+  if (loading && !year && !focusId && !quiz && location.hash.startsWith("#H"))
+    return (
+      <div role="status" className="loading">
+        {dateLabel(loading)} 지도 불러오는 중
+      </div>
+    );
   const clear = () => choose();
   const showSources = () => setSources(true);
   return (
@@ -173,16 +176,31 @@ function App({ atlas }: { atlas: AtlasData }) {
         </header>
       ) : (
         <Header
+          key={year ?? "present"}
           openQuiz={openQuiz}
           choose={choose}
-          catalog={catalog}
+          catalog={view.catalog}
+          home={() => choose(catalog.byCode.get("KOR"))}
+          year={year}
           current={country}
           saved={saved.flatMap((id) => catalog.byCode.get(id) ?? [])}
         />
       )}
-      <main className={mapQuiz ? "map-quiz" : conquest ? "conquest" : ""}>
+      <main
+        className={
+          mapQuiz
+            ? "map-quiz"
+            : conquest
+              ? "conquest"
+              : quiz
+                ? ""
+                : "reader" + (country ? " has-entry" : "") + (year ? " historic" : "")
+        }
+      >
         <MapView
-          {...{ atlas, clear, focusId, showSources }}
+          {...{ clear, focusId, showSources }}
+          atlas={quiz ? atlas : view}
+          reader={!quiz}
           country={quiz ? (mapQuiz && answered ? activeQuestion.target : undefined) : country}
           quiz={mapQuiz}
           obscured={!!quiz && !conquest && !mapQuiz}
@@ -199,9 +217,27 @@ function App({ atlas }: { atlas: AtlasData }) {
             />
           </Suspense>
         )}
-        {!quiz && country && (
+        {!quiz && <Timeline year={year} change={travel} loading={loading} error={error} />}
+        {!quiz && country?.period && (
+          <Suspense fallback={null}>
+            <HistoryPanel
+              byName={view.catalog.byName}
+              borders={view.borders}
+              key={country.code}
+              country={country}
+              neighbors={view.catalog.neighbors(country)}
+              modern={catalog}
+              choose={choose}
+              clear={clear}
+              sources={showSources}
+            />
+          </Suspense>
+        )}
+        {!quiz && country && !country.period && (
           <CountryPanel
             key={country.code}
+            borders={atlas.borders}
+            catalog={catalog}
             country={country}
             choose={choose}
             clear={clear}
@@ -216,7 +252,9 @@ function App({ atlas }: { atlas: AtlasData }) {
             브라우저 설정으로 이 탭에서만 저장됩니다. ×
           </button>
         )}
-        {sources && <Sources country={quiz ? undefined : country} close={() => setSources(false)} />}
+        {sources && (
+          <Sources country={quiz || year ? undefined : country} close={() => setSources(false)} />
+        )}
       </main>
     </>
   );

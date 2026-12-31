@@ -102,14 +102,14 @@ export function labels(
       Math.hypot(Math.abs(x - frame.x) + w / 2, Math.abs(y - frame.y) + h / 2) > globeRadius * 0.96
     )
       return;
-    if (!compact && x + w / 2 > frame.width - 266 && y - h / 2 < 82) return;
+    if (!compact && (x - w / 2 < 370 || x + w / 2 > frame.width - 86) && y - h / 2 < 76) return;
     if (
       x + w / 2 > frame.width - (compact ? 61 : 85) &&
-      y + h / 2 > frame.height - (compact && active ? 453 : 310)
+      y + h / 2 > frame.height - (compact ? 215 : 265)
     )
       return;
-    if (compact && active && y + h / 2 > frame.height - 217) return;
-    if (compact && y - h / 2 < 59 && x + w / 2 > frame.width - 220) return;
+    if (compact && y + h / 2 > frame.height - 40) return;
+    if (compact && y - h / 2 < 59) return;
     if (x < w / 2 || y < h / 2 || x + w / 2 > frame.width || y + h / 2 > frame.height) return;
     if (boxes.some((b) => Math.abs(x - b.x) < (w + b.w) / 2 && Math.abs(y - b.y) < (h + b.h) / 2))
       return;
@@ -133,7 +133,7 @@ export function labels(
     outline: string,
     lineWidth: number,
   ) {
-    ctx.font = weight + " " + size + "px " + font;
+    ctx.font = weight + " " + size + "px " + (color === "#384c47" ? '"Atlas Serif", ' : "") + font;
     ctx.letterSpacing = spacing + "px";
     ctx.strokeStyle = satellite ? "rgba(15,34,49,.82)" : outline;
     ctx.lineWidth = lineWidth;
@@ -146,8 +146,8 @@ export function labels(
     if (used.has(country.code)) return;
     const large = country.areaKm2 >= 650000;
     const text = country.name;
-    const size = (density > 20 ? (large ? 19 : 16) : 13) - (compact ? 1 : 0);
-    const spacing = text.length > 4 ? 0.3 : density > 20 ? 3 : 1;
+    const size = (density > 20 ? (large ? 21 : 17) : 13) - (compact ? 1 : 0);
+    const spacing = text.length > 4 ? 0.3 : density > 20 ? 4 : 1;
     const box = place(loc, text, size, spacing, country);
     if (!box) return;
     used.add(country.code);
@@ -158,7 +158,13 @@ export function labels(
     const p = project(active.center);
     if (p && lateral) {
       const width = Math.min(frame.width * 0.17, 84) + active.name.length * 16 + 62;
-      boxes.push({ x: p[0] + width / 2 - 10, y: p[1], w: width, h: 50, country: active });
+      boxes.push({
+        x: p[0] + width / 2 - 10,
+        y: p[1],
+        w: width,
+        h: compact ? 30 : 42,
+        country: active,
+      });
     } else if (p)
       boxes.push({
         x: p[0],
@@ -172,14 +178,42 @@ export function labels(
   for (const c of atlas.countriesByArea) {
     if (Math.sqrt(c.areaKm2) * density * rad < (density < 10 ? 41 : 14)) continue;
     countryLabel(c, labelPoints[c.code] ?? c.center);
+    if (density > 9 && c.period?.points && !used.has(c.code)) {
+      // Prefer the interior point closest to the center of the visible region.
+      let best: Coordinates | undefined,
+        distance = Infinity;
+      for (const point of c.period.points) {
+        const hit = project(point);
+        if (!hit) continue;
+        const d = ((hit[0] - frame.x) / frame.width) ** 2 + ((hit[1] - frame.y) / frame.height) ** 2;
+        if (d < distance) {
+          distance = d;
+          best = point;
+        }
+      }
+      if (best) countryLabel(c, best);
+    }
   }
-  if (density > 16)
+  if (density > 16 && !atlas.year)
     for (const [code, lon, lat] of regional) {
       const c = atlas.catalog.byCode.get(code);
       if (c) countryLabel(c, [lon, lat]);
     }
+  if (atlas.rivers && density >= 15) {
+    for (const [text, lon, lat] of [
+      ["유프라테스강", 41, 33.8],
+      ["티그리스강", 44.3, 35.7],
+      ["나일강", 31.55, 27.6],
+      ["인더스강", 69.4, 27.92],
+      ["황허", 113, 35.1],
+    ] as const) {
+      const box = place([lon, lat], text, 13, 1);
+      if (box) write(box, text, 13, 630, "#245977", 1, "#fffef4cf", 3);
+    }
+  }
   for (const [text, lon, lat, min] of seas) {
     if (
+      (atlas.year && !text.includes("태평양") && !text.includes("대서양") && text !== "인도양") ||
       density < min ||
       (text === "태평양" && density > 17) ||
       (globeRadius && density < 10 && text.includes("태평양") && lon < 0)

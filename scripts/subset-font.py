@@ -6,6 +6,8 @@ from fontTools.ttLib import TTFont
 root = Path(__file__).resolve().parents[1]
 sources = list((root / 'src').rglob('*.ts*'))
 sources.extend(root / 'public/data' / name for name in ('cities.json', 'countries.json'))
+sources.extend((root / "public/history").glob("*.json"))
+sources.extend((root / "scripts/history").glob("*.json"))
 text = ''.join(path.read_text(encoding='utf8') for path in sources)
 codes = {ord(c) for c in text if '가' <= c <= '힣'} | set(range(0x3131, 0x3165))
 font = TTFont(root / 'node_modules/@fontsource-variable/pretendard/files/pretendard-korean-wght-normal.woff2',recalcTimestamp=False)

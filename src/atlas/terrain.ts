@@ -82,7 +82,7 @@ export class Terrain {
     return this.tiles.visible(list, layer, moving);
   }
 
-  drawMap(ctx: Context, f: Frame, c: Camera, moving: boolean, layer: Layer) {
+  drawMap(ctx: Context, f: Frame, c: Camera, moving: boolean, layer: Layer, localOnly = false) {
     if (!this.planet.hidden) this.planet.hidden = true;
     const dx = longitudeScale(c),
       dy = c.scale;
@@ -108,11 +108,12 @@ export class Terrain {
       regional || (!satellite && moving && this.local.has("east-asia"))
         ? this.asset("east-asia")
         : null;
-    const patches = regional
-      ? this.tiles.visible([], layer, moving)
-      : this.patches(c, f, "map", layer, moving);
+    const patches =
+      regional || localOnly
+        ? this.tiles.visible([], layer, moving)
+        : this.patches(c, f, "map", layer, moving);
     // Retain the locally packaged relief on networks where the tile service fails.
-    const offline = !regional && !satellite && this.tiles.offline && navigator.onLine;
+    const offline = !regional && !satellite && (localOnly || (this.tiles.offline && navigator.onLine));
     for (const copy of [-1, 0, 1]) {
       const left = x0 + copy * 360 * dx;
       if (left >= f.width || left + 360 * dx <= 0) continue;
@@ -152,7 +153,15 @@ export class Terrain {
     ctx.fillRect(0, 0, f.width, f.height);
   }
 
-  drawGlobe(ctx: Context, f: Frame, c: Camera, moving: boolean, layer: Layer, grid: boolean) {
+  drawGlobe(
+    ctx: Context,
+    f: Frame,
+    c: Camera,
+    moving: boolean,
+    layer: Layer,
+    grid: boolean,
+    localOnly = false,
+  ) {
     if (this.gpu === undefined) this.gpu = globeGPU(this.planet);
     const ratio = ctx.getTransform().a;
     const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
@@ -167,7 +176,7 @@ export class Terrain {
       this.asset(key) ??
       (layer === "satellite" ? this.local.get("blue-small") : null) ??
       this.asset("preview");
-    const detail = this.patches(c, f, "globe", layer, moving);
+    const detail = localOnly ? [] : this.patches(c, f, "globe", layer, moving);
     if (!current) return false;
     if (this.gpu?.draw(c, f, ratio, current, detail, moving, grid)) {
       if (this.planet.hidden) this.planet.hidden = false;

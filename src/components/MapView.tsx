@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useMemo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Earth, Map, Layers, Plus, Minus, LocateFixed, Scan, Check, Info } from "lucide-react";
 import { Controller, defaults } from "../atlas/controller";
 import type { Mode, RegionView } from "../atlas/camera";
@@ -7,7 +7,12 @@ import type { Country } from "../data/catalog";
 import { Flag } from "./Flag";
 import { useDismiss } from "./useDismiss";
 
+import { dateLabel } from "../data/history";
+import { Thematic, North } from "./MapLegend";
+import { paint, historicalColors, type Indicator } from "../data/indicators";
+
 interface MapProps {
+  reader: boolean;
   quiz?: boolean;
   obscured?: boolean;
   conquered?: ReadonlySet<string>;
@@ -28,6 +33,7 @@ export function MapView({
   clear,
   focusId,
   showSources,
+  reader,
   quiz = false,
   obscured = false,
   conquered,
@@ -53,13 +59,25 @@ export function MapView({
   const [mode, setMode] = useState<Mode>("map");
   const [options, setPrefs] = useState(defaults);
   const [satellite, setSatellite] = useState({ map: false, globe: true });
+  const [theme, setTheme] = useState<Indicator | "">("");
+  const fills = useMemo(
+    () =>
+      atlas.year
+        ? historicalColors(atlas.catalog.countries)
+        : reader && theme
+          ? paint(atlas.catalog.countries, theme)
+          : undefined,
+    [atlas, theme, reader],
+  );
   // The dialog backdrop needs only the lightweight vector overview.
   const prefs = {
     ...options,
-    terrain: options.terrain && !conquered && !obscured,
+    terrain: !obscured && (!!atlas.year || (options.terrain && !conquered && !fills)),
+    fills,
+    reader,
     names: options.names && !quiz && !obscured,
     grid: options.grid && !obscured,
-    satellite: satellite[mode],
+    satellite: !atlas.year && satellite[mode],
     conquered,
     obscured,
   };
@@ -92,7 +110,7 @@ export function MapView({
       focusId !== previousFocus.current,
     );
     previousFocus.current = focusId;
-  }, [country, mode, options, satellite, quiz, region, focusId, conquered, obscured]);
+  }, [country, mode, options, satellite, quiz, region, focusId, conquered, obscured, reader, fills]);
 
   return (
     <section
@@ -125,7 +143,7 @@ export function MapView({
         {country && (
           <>
             <span>
-              <Flag country={country} />
+              {!country.period && <Flag country={country} />}
               {country.name}
             </span>
             <i />
@@ -148,6 +166,23 @@ export function MapView({
           3D 지구본
         </button>
       </div>
+      {reader && mode === "map" && <North />}
+      {reader && !atlas.year && (
+        <Thematic
+          country={country}
+          value={theme}
+          select={(next) => {
+            setTheme(next);
+            controller.current?.reset(false, !!next);
+          }}
+        />
+      )}
+      {reader && atlas.year && (
+        <div className="period-tag">
+          {dateLabel(atlas.year)}
+          <span>{atlas.year <= -1000 ? "문화권" : "역사 지도"}</span>
+        </div>
+      )}
       <div className="controls">
         <div className="settings" ref={settings}>
           <button
@@ -166,8 +201,8 @@ export function MapView({
                 .filter(
                   (k) =>
                     !(quiz && k === "names") &&
-                    !(conquered && k === "terrain") &&
-                    (k !== "satellite" || prefs.terrain),
+                    !((conquered || fills) && k === "terrain") &&
+                    (k !== "satellite" || (prefs.terrain && !atlas.year)),
                 )
                 .map((k) => (
                   <button
@@ -230,7 +265,12 @@ export function MapView({
           <Info size={14} />
           지도 데이터
         </button>
-        {prefs.terrain && (
+        {atlas.year && (
+          <a href="./history/README.txt" target="_blank" rel="noreferrer" className="attribution">
+            © A. Ourednik
+          </a>
+        )}
+        {prefs.terrain && !atlas.year && (
           <span className="map-credits">
             {prefs.satellite ? (
               <a

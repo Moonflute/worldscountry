@@ -1,4 +1,4 @@
-# World Atlas
+# World Atlas · 세계 지리 사전
 
 [세계 지도 열기](https://moonflute.github.io/worldscountry/) · [세계 전체 보기](https://moonflute.github.io/worldscountry/#world) · [퀴즈 바로가기](https://moonflute.github.io/worldscountry/#quiz) · [국가 DB (JSON)](public/data/countries.json) · [SQLite 다운로드](https://moonflute.github.io/worldscountry/data/countries.sqlite)
 
@@ -9,6 +9,23 @@
 - **국가 정보**에서 국기를 누르면 현지 명칭과 국제전화, 도메인, 시간대가 표시됩니다. 경제·사회와 지정학 정보 탭에는 통계, 국가 체제, 의회, 지리 정보가 있습니다. 접경 국가를 눌러 이동할 수 있습니다.
 - 검색창은 `/`로 열고 화살표와 Enter로 선택합니다. 지도에 초점을 맞춘 뒤 방향키, `+`, `-`, Home을 사용할 수 있고 Enter로 지도 중심의 나라를 선택합니다. 모바일은 하단 카드를 올리거나 ‘상세 정보 보기’를 누릅니다.
 - 검색 및 북마크는 브라우저 안에서 처리합니다. 북마크는 해당 브라우저에 저장되며 계정 간 동기화는 없습니다. `#KOR`, `#FRA`처럼 링크를 공유할 수 있습니다.
+
+## 지도와 시간
+
+[기원전 3000년 문명 지도](https://moonflute.github.io/worldscountry/#bc3000) · [고려](https://moonflute.github.io/worldscountry/#H1000-020) · [조선](https://moonflute.github.io/worldscountry/#H1500-055) · [대한제국](https://moonflute.github.io/worldscountry/#H1900-153) · [현재 대한민국](https://moonflute.github.io/worldscountry/#KOR)
+
+- 하단 **시대**를 누르면 기원전 3000년부터 현재까지 28개 시점이 열립니다. 연표를 옆으로 밀거나 양쪽 화살표를 눌러 이동할 수도 있습니다. 이 시점들은 간격이 일정하지 않습니다. 검색창에 ‘황허 문명’, ‘로마 제국’, ‘조선’ 같은 옛 이름을 넣으면 다른 시대의 대표 항목도 찾습니다.
+- 시대를 바꾸면 선택한 현재 국가의 지도 기준점과 겹치는 옛 영역을 우선 찾습니다. 겹치는 항목이 없으면 그 시대의 대표 항목을 엽니다. ‘세계 전체 보기’ 상태에서는 전체 지도를 유지합니다.
+- **역사의 흐름**에서 같은 국가의 여러 시점을 비교하고 왕조 교체·영토 편입·독립·통일 등 88개 관계를 따라갑니다. 사건을 설명한 연도와 이동 대상 지도의 연도를 각각 표시합니다. 공식적인 국가 계승, 문화적 영향, 지리적 중첩은 서로 다른 개념입니다.
+- 역사 지도 27장에는 국가·문화권·식민지 등을 시점별 합계 2,710개 수록했습니다. 같은 나라가 여러 시점에 등장합니다. 일부 국가에는 개별 해설과 중심지를, 그 밖의 항목에는 시대 배경과 가능한 위치·인접 정보를 제공합니다. 자료 공백은 빈 땅을 뜻하지 않습니다. 경계와 연대는 근사치입니다.
+- 4대 문명 지도에서 파란 선은 오늘날의 강줄기입니다. 기원전 3000년의 황허 문명은 중·하류 개략도이며, 1279년 고려는 1000년 윤곽으로 복원한 학습용 구분입니다. [가공 내역 및 한계](public/history/README.txt)를 참고하세요.
+
+## 현대 국가 사전과 지표
+
+- 국가·지역 250곳에 지리·역사·경제적 특징을 설명하는 한국어 본문을 제공합니다. 같은 해 자료가 있는 유엔 회원국 가운데 인구·면적·명목 GDP 순위를 계산합니다. 지역별 통화, 언어, 인구 밀도, 정부 형태와 선별한 국제기구·협의체 참여도 확인할 수 있습니다.
+- **주제도**에서 2024년 인구, 명목 GDP, 1인당 GDP, 기대수명, 합계출산율, 도시 인구 비율을 선택합니다. 회색 지역은 해당 연도 자료가 없습니다. 일반 지도로 바꾸면 원래의 지형을 다시 표시합니다.
+- **지표 추이**는 세계은행 WDI에서 216개 국가·지역의 1960~2020년 5년 간격 자료와 1994년, 2024년 자료를 가져옵니다. 그래프에서 포인터를 옮기거나 좌우 방향키를 누르면 각 관측값을 읽을 수 있습니다. 빈 구간의 선은 관측값을 이은 것입니다. GDP는 당해 가격 미국 달러이므로 물가와 환율의 영향을 받습니다. 국가별 수록 지표와 기간이 다릅니다.
+- 역사 지도에는 1960년과 1994년에 한해 해당 연도와 지역을 확인할 수 있는 관측값을 표시합니다. 당시 영토와 통계 집계 범위가 다를 수 있습니다. 과거 제국의 인구나 GDP를 현재 국가 통계로 채우지 않습니다.
 
 ## 퀴즈 도전 모드
 
@@ -23,7 +40,7 @@
 - Android에서는 Chrome의 메뉴에서 **앱 설치** 또는 **홈 화면에 추가**, iPhone에서는 Safari의 **공유 → 홈 화면에 추가**를 선택합니다. 브라우저에 따라 메뉴 이름이 다를 수 있습니다.
 - 앱은 [매니페스트](public/manifest.webmanifest)로 일반·마스커블 아이콘과 세계 퀴즈, 오늘의 퀴즈, 정복 지도, 세계 전체 보기 바로가기를 제공합니다. iOS용 180px 아이콘도 포함합니다.
 - HTTPS 배포본에서 첫 캐시 저장을 마치면 기본 지도, 지구본, 검색과 퀴즈를 오프라인으로 이용할 수 있습니다. 국기는 DecompressionStream을 지원하는 브라우저에서 한 묶음으로 저장합니다. 사이트 데이터를 지우거나 저장 공간이 부족하면 재접속이 필요할 수 있습니다.
-- 서비스 워커는 이 프로젝트 경로에서만 동작합니다. 빌드별 기본 파일, 최근에 본 사진·상세 국경 등 최대 28개를 저장합니다. EOX 타일을 서비스 워커에 따로 저장하지 않습니다. 외부 연결이 끊기면 로컬 지형과 기본 국경을 사용합니다. 업데이트는 이전 앱 탭을 모두 닫고 다시 열 때 적용됩니다.
+- 서비스 워커는 이 프로젝트 경로에서만 동작합니다. 빌드별 기본 파일, 최근에 본 시대별 지도·사진·상세 국경 등 최대 28개를 저장합니다. EOX 타일을 서비스 워커에 따로 저장하지 않습니다. 외부 연결이 끊기면 로컬 지형과 기본 국경을 사용합니다. 업데이트는 이전 앱 탭을 모두 닫고 다시 열 때 적용됩니다.
 
 ## 실행과 배포
 
@@ -55,6 +72,7 @@ npm run preview
 | 분류 | 필드 | 설명 |
 | --- | --- | --- |
 | 명칭과 식별자 | `code`, `iso2`, `numericCode`, `wikidataId`, `english`, `officialName`, `nativeNames`, `aliases` | 영어 공식 명칭, 현지어와 검색 별칭 |
+| 국가 해설 | `profile` | 각 나라·지역의 지리와 사회·경제 특징 |
 | 국기와 생활 | `flag`, `capitals`, `languages`, `currencies`, `callingCodes`, `domains`, `timeZones` | 국기 SVG 경로와 이모지. 복수 수도·행정 중심지와 언어는 배열 |
 | 위치와 영토 | `center`, `region`, `subregion`, `areaKm2`, `landlocked`, `borders`, `geography` | 지도 초점은 경도, 위도 순서. 접경 지역은 육상 기준. 해안선은 km, 평균 고도는 m |
 | 정치 | `government`, `unMember` | 한국어 체제 분류, 의회, 분류 출처와 기준 시점, 유엔 회원 여부 |
@@ -122,7 +140,42 @@ WHERE c.un_member = 1 AND c.region = '아시아' AND q.difficulty = '상';
 
 데이터를 고친 뒤 `npm test`로 이름·코드 검색, 국기, 국경과 중심점, 양방향 접경 관계, 유엔 회원국 데이터, SQLite 조회를 검사합니다. `dist/`는 빌드할 때 새로 생성됩니다.
 
+### 시간과 국가의 연결
+
+기존 국가명 기반 테이블을 유지하고 SQLite 스키마 3에 다음 테이블을 추가했습니다. 시간은 연도 단위입니다. 기원전은 음수로 저장하며 0년은 없습니다. ‘현재’ 지도는 `now`로 구분하고 연도는 비워 둡니다.
+
+| 테이블 | 역할 |
+| --- | --- |
+| `atlas_eras` | 시대 키, 연도, 시대 해설, 외부 TopoJSON 경로 |
+| `atlas_entities` | 시점을 넘어 사용하는 식별자와 해당하는 현대 국가 코드 |
+| `atlas_versions` | 시점별 한국어·영어 이름, 지도 도형 ID, 중심 좌표, 통치 세력과 해설 |
+| `atlas_events` | 사건 연도, 앞뒤 항목, 관계 유형과 설명. 한 항목에서 여러 갈래로 이어질 수 있음 |
+| `atlas_locations`, `atlas_neighbors` | 현재 기준점이 포함되는 과거 영역과 같은 시점의 인접 관계 |
+| `wdi_series` | 지역 코드, 지표와 관측 연도별 세계은행 수치. 누락값은 저장하지 않음 |
+
+```sql
+SELECT e.year, v.name, v.id, v.profile
+FROM atlas_versions v JOIN atlas_eras e USING (era)
+WHERE v.entity = 'joseon' ORDER BY e.year;
+
+SELECT year, origin, target, kind, explanation
+FROM atlas_events WHERE origin = 'ussr' ORDER BY year, target;
+
+SELECT year, value FROM wdi_series
+WHERE code = 'KOR' AND metric = 'population' ORDER BY year;
+```
+
+1. [시점 목록](scripts/history/eras.json)과 [명칭 사전](scripts/history/names.json)을 관리합니다. Python GDAL과 Mapshaper CLI가 있으면 `python scripts/history/prepare.py`로 동봉된 원본을 다시 변환할 수 있습니다. 옛 나라 이름이 같은 경우에도 시점과 출처를 먼저 확인합니다.
+2. [동일 항목 그룹](scripts/history/continuity.json), [주요 사건](scripts/history/events.json), [해설](scripts/history/articles.json)을 편집합니다. `python scripts/history/guide.py`로 연결과 검색 색인을 갱신합니다. 명시적으로 묶지 않은 과거 도형은 개별 항목으로 남습니다. [DB 내보내기](scripts/temporal.ts)에서 앱과 같은 자료를 사용합니다.
+3. 강줄기 참조 자료는 Natural Earth의 `ne_10m_rivers_lake_centerlines.zip`으로 `python scripts/history/rivers.py 파일경로`를 실행해 만듭니다. 경제·사회 추이는 `python scripts/trends.py 다운로드폴더`로 만듭니다. 원본 API 응답을 재사용하며 새로 내려받으려면 빈 폴더를 지정합니다.
+4. `python scripts/subset-font.py`와 `python scripts/serif.py NotoSerifKR.ttf`로 한글 글리프를 갱신합니다. `npm test`로 검색과 관계, 각 도형의 선택 지점, 수치·누락값, 퀴즈, DB 무결성을 검사하고 `npm run build`를 실행합니다.
+
 ## 데이터 출처
+
+- [André Ourednik 외, Historical Basemaps](https://github.com/aourednik/historical-basemaps/tree/2bc211ee968eef5706857a171e68c199ae47c80f)의 역사 지도를 선별·편집한 자료를 [GPL v3](public/history/COPYING.txt)로 제공합니다. [원본 27장](public/history/sources.zip)은 앱 실행 중 다운로드하지 않습니다. 개별 지도는 선택할 때 불러오고 메모리에 두 시점까지 보관합니다.
+- 역사적 사건을 더 찾아볼 수 있는 자료로 [우리역사넷](https://contents.history.go.kr/), [한국민족문화대백과사전](https://encykorea.aks.ac.kr/), [UN 회원국 이력](https://www.un.org/en/about-us/member-states)을 안내합니다. 사건의 유형과 연결은 편집상의 분류입니다.
+- [국제기구·협의체 목록](src/data/organizations.ts)은 G7, G20, EU, NATO, OECD, ASEAN, APEC의 국가·경제권을 선별한 정적 목록입니다. 개별 기구의 회원 정보는 앱의 자료 출처 화면에서 확인할 수 있습니다.
+- [Noto Serif KR](https://github.com/google/fonts/tree/main/ofl/notoserifkr)을 부분 추출해 Atlas Serif로 이름을 바꿨습니다. [OFL 1.1](public/fonts/serif-OFL.txt)을 따릅니다.
 
 - [mledoze/countries 5.1.0](https://github.com/mledoze/countries) 기반의 국가 DB에 한국어 표기, 분류, 별칭과 통계를 보완했습니다. 가공한 국가 데이터베이스는 [ODbL 1.0](public/data/ODbL.txt)으로 제공합니다. [DataHub country-codes](https://github.com/datasets/country-codes)에서 국가 식별자, 전화번호와 시간대 정보를 사용했습니다.
 - [World Bank WDI](https://data.worldbank.org/)의 2024년 자료를 우선합니다. 경제·사회 지표는 2020~2024년 중 이용 가능한 마지막 관측치입니다. 각 기록에 지표 코드를 넣었습니다. [세계은행 데이터 이용 조건](https://www.worldbank.org/en/about/legal/terms-of-use-for-datasets)을 따릅니다.
@@ -132,5 +185,5 @@ WHERE c.un_member = 1 AND c.region = '아시아' AND q.difficulty = '상';
 - [NASA Earth Observatory Blue Marble](https://earthobservatory.nasa.gov/features/BlueMarble) Shaded Relief Bathymetry를 [GIBS](https://nasa-gibs.github.io/gibs-api-docs/)에서 받아 WebP로 가공했습니다.
 - [EOX::Maps](https://maps.eox.at/) Terrain · Data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors and [others](https://maps.eox.at/#data), Rendering © [EOX](https://eox.at/).
 - [EOxCloudless](https://cloudless.eox.at/) by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016), released under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). WGS84 타일을 지도와 지구본에 맞춰 투영합니다.
-- [flag-icons 7.10.0](https://github.com/lipis/flag-icons) 국기 4:3 SVG는 [MIT](public/flags/LICENSE.txt)로 제공됩니다. 일부 국가에는 [Unsplash](https://unsplash.com/license)에서 받은 사진을 사용했습니다. [사진별 식별자](src/data/photos.json)는 `https://images.unsplash.com/photo-{id}`에 대응합니다. 나머지는 해당 지역의 지형을 표시합니다.
+- [flag-icons 7.10.0](https://github.com/lipis/flag-icons) 국기 4:3 SVG는 [MIT](public/flags/LICENSE.txt)로 제공됩니다. 일부 국가에는 [Unsplash](https://unsplash.com/license)에서 받은 사진을 사용했습니다. [사진별 식별자](src/data/photos.json)는 `https://images.unsplash.com/photo-{id}`에 대응합니다. 사진이 없는 항목은 지도 윤곽을 표시합니다.
 - Atlas Sans KR은 Pretendard Variable에서 필요한 한글을 추려 이름을 변경한 OFL 1.1 서체입니다. [프런트엔드 라이브러리와 서체 라이선스](public/third-party.txt)

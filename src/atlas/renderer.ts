@@ -15,6 +15,8 @@ const captured = "#079d80",
 export interface MapPreferences {
   conquered?: ReadonlySet<string>;
   obscured?: boolean;
+  fills?: ReadonlyMap<string, string>;
+  reader?: boolean;
   satellite: boolean;
   terrain: boolean;
   names: boolean;
@@ -27,6 +29,7 @@ export class Renderer {
   private atlas: AtlasData;
   private borders: Borders;
   private light?: HTMLCanvasElement;
+  private rivers?: Path2D;
   private ctx: CanvasRenderingContext2D;
   private names: LabelArea[] = [];
   private project: (point: Coordinates) => Coordinates | null = () => null;
@@ -57,19 +60,43 @@ export class Renderer {
     return this.borders.pick(point);
   }
 
-  private emphasize(shape: Path2D, scale: number, density: number, area: number, f: Frame) {
+  private emphasize(
+    shape: Path2D,
+    scale: number,
+    density: number,
+    area: number,
+    f: Frame,
+    prefs: MapPreferences,
+  ) {
     const ctx = this.ctx;
     ctx.save();
     // Keep streets and terrain legible when the selection fills the viewport.
     const coverage = (area * (density / 111) ** 2) / (f.availableWidth * f.availableHeight);
     ctx.fillStyle = "rgba(0,177,143," + Math.max(0.08, 0.66 / (1 + coverage)) + ")";
+    if (prefs.reader)
+      ctx.fillStyle =
+        "rgba(216,75,36," +
+        (prefs.fills && !this.atlas.year ? 0 : Math.max(0.12, 0.72 / (1 + coverage * 4))) +
+        ")";
     ctx.fill(shape, "evenodd");
     ctx.lineWidth = 5.25 / scale;
     ctx.strokeStyle = "rgba(249,255,251,.97)";
     ctx.stroke(shape);
     ctx.lineWidth = 2.65 / scale;
-    ctx.strokeStyle = "#007966";
+    ctx.strokeStyle = prefs.reader ? "#b5351d" : "#007966";
     ctx.stroke(shape);
+    ctx.restore();
+  }
+
+  private water(path: Path2D, scale: number) {
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.strokeStyle = "#ffffff93";
+    ctx.lineWidth = 3.4 / scale;
+    ctx.stroke(path);
+    ctx.strokeStyle = "#287ba4";
+    ctx.lineWidth = 1.65 / scale;
+    ctx.stroke(path);
     ctx.restore();
   }
 
@@ -89,9 +116,10 @@ export class Renderer {
     this.invert = ([x, y]) => [wrap(c.lon + (x - f.x) / dx), c.lat - (y - f.y) / dy];
 
     const satellite = prefs.terrain && prefs.satellite;
-    if (prefs.terrain) this.terrain.drawMap(ctx, f, c, moving, satellite ? "satellite" : "terrain");
+    if (prefs.terrain)
+      this.terrain.drawMap(ctx, f, c, moving, satellite ? "satellite" : "terrain", !!this.atlas.year);
     else {
-      ctx.fillStyle = prefs.conquered ? "#cce6ef" : "#c6e3ed";
+      ctx.fillStyle = this.atlas.year ? "#c4dbe0" : prefs.conquered ? "#cce6ef" : "#d3e4e9";
       ctx.fillRect(0, 0, f.width, f.height);
     }
 
@@ -101,7 +129,14 @@ export class Renderer {
       ctx.save();
       ctx.translate(tx, f.y + c.lat * dy);
       ctx.scale(dx, -dy);
-      if (!prefs.terrain) {
+      if (prefs.fills) {
+        if (this.atlas.year) ctx.globalAlpha = 0.55;
+        for (const s of shapes) {
+          ctx.fillStyle = prefs.fills.get(s.code) ?? otherLand;
+          ctx.fill(s.path, "evenodd");
+        }
+        ctx.globalAlpha = 1;
+      } else if (!prefs.terrain) {
         ctx.fillStyle = prefs.conquered ? remaining : "#e2ebd5";
         ctx.fill(areas);
         if (prefs.conquered) {
@@ -113,11 +148,16 @@ export class Renderer {
           }
         }
       }
-      ctx.lineWidth = 1.95 / dy;
+      if (prefs.reader && prefs.terrain && !satellite && !this.atlas.year) {
+        ctx.fillStyle = "#fff2d33d";
+        ctx.fill(areas);
+      }
+      const stroke = prefs.fills && dy < 5 ? Math.max(0.42, dy / 5) : 1;
+      ctx.lineWidth = ((prefs.reader ? 2.25 : 1.95) * stroke) / dy;
       ctx.strokeStyle = satellite ? "#16302d99" : "#ffffffe8";
       ctx.stroke(areas);
-      ctx.lineWidth = 0.9 / dy;
-      ctx.strokeStyle = satellite ? "#fcfff8e5" : "#677f79";
+      ctx.lineWidth = (0.9 * stroke) / dy;
+      ctx.strokeStyle = satellite ? "#fcfff8e5" : prefs.reader ? "#646454" : "#677f79";
       ctx.stroke(areas);
       if (prefs.grid) {
         const step = c.scale < 7 ? 30 : c.scale < 25 ? 10 : c.scale < 80 ? 5 : c.scale < 300 ? 2 : 0.5;
@@ -135,7 +175,8 @@ export class Renderer {
         ctx.stroke();
       }
       const selection = active && this.borders.get(active.code)?.path;
-      if (selection && active) this.emphasize(selection, dy, dy, active.areaKm2, f);
+      if (selection && active) this.emphasize(selection, dy, dy, active.areaKm2, f, prefs);
+      if (this.atlas.rivers && dy >= 7) this.water((this.rivers ??= outlineOf(this.atlas.rivers)), dy);
       ctx.restore();
     }
   }
@@ -150,7 +191,15 @@ export class Renderer {
     const ctx = this.ctx;
     const gpu =
       prefs.terrain &&
-      this.terrain.drawGlobe(ctx, f, c, moving, prefs.satellite ? "satellite" : "terrain", prefs.grid);
+      this.terrain.drawGlobe(
+        ctx,
+        f,
+        c,
+        moving,
+        prefs.satellite ? "satellite" : "terrain",
+        prefs.grid,
+        !!this.atlas.year,
+      );
     const r = c.scale;
     const projection = geoOrthographic()
       .translate([f.x, f.y])
@@ -180,28 +229,35 @@ export class Renderer {
     }
     const path = geoPath(projection, ctx);
     ctx.lineWidth = 0.95;
-    ctx.strokeStyle = prefs.conquered ? "#678a88" : "rgba(255,255,245,.88)";
-    if (prefs.terrain) {
+    ctx.strokeStyle = prefs.conquered || prefs.fills ? "#678a88" : "rgba(255,255,245,.88)";
+    if (prefs.terrain && !prefs.fills) {
       this.borders.trace(ctx, c, f, shapes);
       ctx.stroke();
-    } else if (prefs.conquered) {
-      // Batch by fill so each visible shape is projected only once.
-      const colors = [remaining, captured, otherLand];
-      const groups: (typeof shapes)[] = [[], [], []];
-      for (const s of shapes) {
-        groups[
-          prefs.conquered.has(s.code) ? 1 : this.atlas.catalog.byCode.get(s.code)?.unMember ? 0 : 2
-        ].push(s);
+    } else if (prefs.conquered || prefs.fills) {
+      // Project once per visible shape, grouped by color.
+      const groups = new Map<string, typeof shapes>();
+      for (const shape of shapes) {
+        const color =
+          prefs.fills?.get(shape.code) ??
+          (prefs.conquered?.has(shape.code)
+            ? captured
+            : this.atlas.catalog.byCode.get(shape.code)?.unMember
+              ? remaining
+              : otherLand);
+        let group = groups.get(color);
+        if (!group) groups.set(color, (group = []));
+        group.push(shape);
       }
-      groups.forEach((group, i) => {
-        if (!group.length) return;
+      groups.forEach((group, color) => {
         if (moving && r < 2000) this.borders.trace(ctx, c, f, group, path);
         else {
           ctx.beginPath();
           for (const s of group) path(s.data);
         }
-        ctx.fillStyle = colors[i];
+        ctx.fillStyle = color;
+        if (this.atlas.year) ctx.globalAlpha = 0.61;
         ctx.fill();
+        ctx.globalAlpha = 1;
         ctx.stroke();
       });
     } else {
@@ -226,7 +282,9 @@ export class Renderer {
     ctx.drawImage(this.light, f.x - size, f.y - size, size * 2, size * 2);
 
     const shape = active && this.borders.get(active.code)?.data;
-    if (shape && active) this.emphasize(outlineOf(shape, projection), 1, r * rad, active.areaKm2, f);
+    if (shape && active)
+      this.emphasize(outlineOf(shape, projection), 1, r * rad, active.areaKm2, f, prefs);
+    if (this.atlas.rivers && r * rad >= 7) this.water(outlineOf(this.atlas.rivers, projection), 1);
   }
 
   draw(
@@ -264,9 +322,13 @@ export class Renderer {
       p &&
       mode === "map" &&
       active.name.length <= 5 &&
-      !(f.width <= 740 && f.height < 710 && f.height > 550) &&
+      (prefs.reader || !(f.width <= 740 && f.height < 710 && f.height > 550)) &&
       (Math.sqrt(active.areaKm2) * density) / 111 < 150 &&
-      p[0] + Math.min(f.width * 0.17, 84) + active.name.length * 16 + 53 < f.width
+      p[0] +
+        (prefs.reader && f.width <= 740
+          ? f.width * 0.12 + active.name.length * 13 + 44
+          : Math.min(f.width * 0.17, 84) + active.name.length * 16 + 53) <
+        f.width
     );
     this.names = [];
     if (prefs.conquered?.size) {

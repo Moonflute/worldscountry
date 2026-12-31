@@ -102,7 +102,8 @@ self.addEventListener("fetch", (event) => {
   if (offlineFlags && /^flags\/[a-z]{2}\.svg$/.test(path)) event.respondWith(readFlag(r, path));
   else if (
     paths.has(path) ||
-    /^detail\/[A-Z]{3}\.json$|^photos\/[A-Z]{3}\.webp$|^terrain\/(blue|blue-small|world|east-asia)\.webp$/.test(
+    /^history\/-?\d{1,4}\.json$/.test(path) ||
+    /^detail\/[A-Z]{3}\.json$|^photos\/[A-Z]{3}\.webp$|^terrain\/(blue|blue-small|world|east-asia|[0-7]-[0-3])\.webp$/.test(
       path,
     )
   )

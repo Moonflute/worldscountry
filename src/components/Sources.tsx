@@ -28,6 +28,50 @@ export function Sources({ country, close }: { country?: Country; close: () => vo
           <X size={19} />
         </button>
         <h2 id="source-title">지도 데이터</h2>
+        <p>
+          역사 지도는{" "}
+          <a href="https://github.com/aourednik/historical-basemaps" target="_blank" rel="noreferrer">
+            André Ourednik 외, Historical Basemaps
+          </a>
+          를 한국어로 가공했습니다. 국가·속령·문화권의 대략적인 분포를 보여주며 자료가 없는 영역도
+          있습니다. 배경 지형·해안선·수계는 현대의 Natural Earth 자료입니다. 기원전 3000년 황허 문명은
+          중·하류의 학습용 개략도입니다. 1279년 고려는 1000년 윤곽을 참고해 원의 영역과 구분했습니다.{" "}
+          <a href="./history/README.txt" target="_blank" rel="noreferrer">
+            가공 내역
+          </a>{" "}
+          · <a href="./history/COPYING.txt">GPL v3</a> ·{" "}
+          <a href="./history/sources.zip" download>
+            원자료
+          </a>
+        </p>
+        <p>
+          ‘역사의 흐름’은 왕조 교체·통일·분할·독립·식민 통치 등 주요 사건을 선별했습니다. 사건 연도와
+          가장 가까운 수록 지도를 연결합니다. 같은 영토에 있었던 나라의 법적 계승을 일괄적으로 뜻하지
+          않습니다.{" "}
+          <a href="https://contents.history.go.kr/" target="_blank" rel="noreferrer">
+            우리역사넷
+          </a>{" "}
+          ·{" "}
+          <a href="https://www.un.org/en/about-us/member-states" target="_blank" rel="noreferrer">
+            유엔 회원국
+          </a>{" "}
+          ·{" "}
+          <a href="./history/guide.json" download>
+            변천 자료
+          </a>
+        </p>
+        <p>
+          장기 추이는{" "}
+          <a
+            href="https://databank.worldbank.org/source/world-development-indicators"
+            target="_blank"
+            rel="noreferrer"
+          >
+            세계은행 WDI
+          </a>
+          의 1960~2024년 중 5년 간격과 1994년, 2024년 관측값입니다. 선은 관측값을 잇습니다. 비교 순위는
+          같은 연도 자료가 있는 유엔 회원국 기준입니다.
+        </p>
         {country && (
           <p>
             <strong>{country.name}</strong>
@@ -85,6 +129,31 @@ export function Sources({ country, close }: { country?: Country; close: () => vo
             country-codes
           </a>
           를 기반으로 수도·행정 중심지, 언어와 국경을 정리했습니다. 일부 자치 지역을 별도로 셉니다.
+        </p>
+        <p>
+          주요 국제 기구·협의체는 참여 국가와 경제권을 선별해 표시합니다. 각 기구의 회원 명단에서 확인할
+          수 있습니다.
+        </p>
+        <p>
+          {[
+            ["G7", "https://www.consilium.europa.eu/en/policies/g7-summit/"],
+            ["G20", "https://www.consilium.europa.eu/en/policies/g20-summit/"],
+            [
+              "유럽연합",
+              "https://european-union.europa.eu/principles-countries-history/eu-countries_en",
+            ],
+            ["NATO", "https://www.nato.int/cps/en/natohq/topics_52044.htm"],
+            ["OECD", "https://www.oecd.org/en/about/members-partners.html"],
+            ["ASEAN", "https://asean.org/member-states/"],
+            ["APEC", "https://www.apec.org/about-us/about-apec/member-economies"],
+          ].map(([title, href], i) => (
+            <span key={href}>
+              {i > 0 && " · "}
+              <a href={href} target="_blank" rel="noreferrer">
+                {title}
+              </a>
+            </span>
+          ))}
         </p>
         <h3>지도</h3>
         <p>
