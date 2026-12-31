@@ -230,11 +230,13 @@ export function MapView({
           <button className="period-tag" title="연도 선택" onClick={openHistory}>
             {dateLabel(atlas.year)}
             <span>
-              {era.year !== atlas.year
-                ? dateLabel(era.year) + " 기준"
-                : era.year === era.sourceYear
-                  ? "복원도"
-                  : "재구성"}
+              {country?.period?.locator
+                ? "위치 참고"
+                : era.year !== atlas.year
+                  ? dateLabel(era.year) + " 기준"
+                  : era.year === era.sourceYear
+                    ? "복원도"
+                    : "재구성"}
             </span>
           </button>
           {!!conflicts?.length && (

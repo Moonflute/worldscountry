@@ -40,7 +40,8 @@ export function Sources({ country, close }: { country?: Country; close: () => vo
         <p>
           영역은 국가·속령·문화권의 대략적인 분포입니다. 빈 곳도 사람이 살던 땅일 수 있습니다. 황허
           문명과 위·촉·오의 영역은 학습용 개략도입니다. 해안선과 강줄기, 배경 지형은 현대의 Natural
-          Earth 자료입니다.{" "}
+          Earth 자료입니다. 싱가포르, 몰디브 등 원본에서 누락된 17곳은 현대의 육지 윤곽으로 위치를
+          표시하고 ‘위치 참고’라고 적었습니다.{" "}
           <a href="./history/README.txt" target="_blank" rel="noreferrer">
             가공 내역
           </a>{" "}

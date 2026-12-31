@@ -102,8 +102,15 @@ for name,year in read(folder/'search-years.json').items():
     add_place(year,match[0].split('/')[-1],name)
     index[name]=match
 highlights={}
+# A short-lived administration can fall entirely between two map dates.
+# Keep local milestones accessible from it, without assigning a succession
+# edge just because the same island is used to locate different governments.
+local={}
 for year,name,topic,*terms in sorted(read(folder/'moments.json')):
     path=address(name,year)[0]
+    ref=next(y for start,y,*_ in reversed(ranges) if start<=year)
+    locator=maps[ref][path.split('/')[-1]].get('locator')
+    if locator:local.setdefault(locator,[]).append([path,year,topic])
     points=highlights.setdefault(name,[])
     assert not points or points[-1][1]<year,(year,name)
     points.append([path,year,topic])
@@ -120,7 +127,7 @@ for year,origin,target,kind,detail in events:
     assert origin in states and target in states and origin!=target,(origin,target)
     assert states[origin][0][1]<=year,(origin,year)
     assert year != 0 and kind and detail
-save('guide.json',dict(states=states,events=sorted(events,key=lambda e:e[0]),highlights=highlights))
+save('guide.json',dict(states=states,events=sorted(events,key=lambda e:e[0]),highlights=highlights,local=local))
 save('find.json',list(index.values()))
 save('places.json',{iso:sorted(rows,reverse=True) for iso,rows in places.items()})
 print(len(states),'linked entities,',len(events),'events,',len(index),'names')

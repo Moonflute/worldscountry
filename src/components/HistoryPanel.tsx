@@ -74,7 +74,7 @@ export default function HistoryPanel({
   wars,
   chooseWar,
 }: Props) {
-  const { year, subject, links, change } = c.period!;
+  const { year, subject, links, change, locator } = c.period!;
   const era = referenceFor(year);
   const entry = entryFor(year, c.name);
   const note = entry?.note;
@@ -104,7 +104,7 @@ export default function HistoryPanel({
       compact={
         <div>
           <MapPin size={14} />
-          {note?.[1] ?? dateLabel(era.year) + " 복원도"}
+          {note?.[1] ?? (locator ? "위치 참고도" : dateLabel(era.year) + " 복원도")}
         </div>
       }
     >
@@ -162,19 +162,28 @@ export default function HistoryPanel({
           <div className="fact">
             <dt>지도 기준</dt>
             <dd>
-              {dateLabel(era.year)} {reconstructed ? "재구성" : "복원도"}
+              {locator
+                ? "현대 윤곽으로 위치 표시"
+                : dateLabel(era.year) + (reconstructed ? " 재구성" : " 복원도")}
             </dd>
           </div>
         </dl>
-        {(year !== era.year ||
-          reconstructed ||
-          (change?.base !== undefined && change.base !== c.name)) && (
+        {locator ? (
           <p className="fine">
-            {reconstructed && dateLabel(era.sourceYear) + " 지도를 바탕으로 재구성했습니다. "}
-            {year !== era.year && interval(era.from, era.to) + "에 같은 지도를 사용합니다. "}
-            {change && change.base !== c.name && change.base + "의 윤곽을 빌려 표시했습니다. "}당시 실제
-            통치 범위와 차이가 있습니다.
+            위치를 찾을 수 있도록 Natural Earth의 현대 육지 윤곽을 사용했습니다. 당시 통치 범위나 영해는
+            표시하지 않습니다. 주변 지역은 {dateLabel(era.year)} 기준입니다.
           </p>
+        ) : (
+          (year !== era.year ||
+            reconstructed ||
+            (change?.base !== undefined && change.base !== c.name)) && (
+            <p className="fine">
+              {reconstructed && dateLabel(era.sourceYear) + " 지도를 바탕으로 재구성했습니다. "}
+              {year !== era.year && interval(era.from, era.to) + "에 같은 지도를 사용합니다. "}
+              {change && change.base !== c.name && change.base + "의 윤곽을 빌려 표시했습니다. "}당시
+              실제 통치 범위와 차이가 있습니다.
+            </p>
+          )
         )}
         {localWars?.length ? (
           <section className="current-wars">
@@ -211,7 +220,7 @@ export default function HistoryPanel({
             강줄기입니다.
           </p>
         )}
-        <Connections key={c.name} name={c.name} code={guide} year={year} />
+        <Connections key={c.name} name={c.name} code={guide} year={year} locator={locator} />
         <Bibliography ids={[...(change?.sources ?? []), ...(entry?.sources ?? [])]} />
         {neighbors.length > 0 && (
           <Links title="복원도에서 인접한 지역" countries={neighbors} choose={choose} />
@@ -220,8 +229,10 @@ export default function HistoryPanel({
           <>
             <Links title="현재 지도에서 보기" countries={modernPlaces} choose={choose} />
             <p className="fine">
-              현재 국가·지역의 지도 기준점을 이용한 연결입니다. 영토나 국가의 계승 관계를 뜻하지
-              않습니다.
+              {locator
+                ? "현재 지명을 이용한 연결입니다."
+                : "현재 국가·지역의 지도 기준점을 이용한 연결입니다."}{" "}
+              영토나 국가의 계승 관계를 뜻하지 않습니다.
             </p>
           </>
         )}
@@ -245,7 +256,7 @@ export default function HistoryPanel({
           있습니다.
         </p>
         <button className="evidence" onClick={sources}>
-          Historical Basemaps · 출처와 가공 내역
+          {locator ? "Natural Earth" : "Historical Basemaps"} · 출처와 가공 내역
         </button>
       </div>
     </Entry>

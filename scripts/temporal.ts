@@ -37,7 +37,8 @@ export function temporal(db: DatabaseSync, countries: CountryDatabase) {
  CREATE INDEX atlas_names ON atlas_versions(name,era);
  CREATE TABLE atlas_footprints (
    version TEXT PRIMARY KEY REFERENCES atlas_versions(id),
-   map_name TEXT NOT NULL, map_english TEXT NOT NULL, map_authority TEXT
+   map_name TEXT NOT NULL, map_english TEXT NOT NULL, map_authority TEXT,
+   locator TEXT REFERENCES countries(code)
  ) STRICT;
  CREATE INDEX atlas_map_names ON atlas_footprints(map_name,version);
  CREATE TABLE atlas_regions (
@@ -82,7 +83,7 @@ export function temporal(db: DatabaseSync, countries: CountryDatabase) {
   const addEra = db.prepare("INSERT INTO atlas_eras VALUES(?,?,?,?,?)");
   const addEntity = db.prepare("INSERT OR IGNORE INTO atlas_entities VALUES(?,?)");
   const addVersion = db.prepare("INSERT INTO atlas_versions VALUES(?,?,?,?,?,?,?,?,?,?,?)");
-  const footprint = db.prepare("INSERT INTO atlas_footprints VALUES(?,?,?,?)");
+  const footprint = db.prepare("INSERT INTO atlas_footprints VALUES(?,?,?,?,?)");
   const region = db.prepare("INSERT INTO atlas_regions VALUES(?,?,?)");
   const addEvent = db.prepare("INSERT INTO atlas_events VALUES(?,?,?,?,?)");
   const addLink = db.prepare("INSERT INTO atlas_locations VALUES(?,?)");
@@ -130,7 +131,7 @@ export function temporal(db: DatabaseSync, countries: CountryDatabase) {
         capital,
         body,
       );
-      footprint.run(id, c.name, c.english, c.subject);
+      footprint.run(id, c.name, c.english, c.subject, c.locator ?? null);
       for (const code of c.links) addLink.run(id, code);
     }
     for (const [iso, ids] of regionalPaths(year, layer.entries))

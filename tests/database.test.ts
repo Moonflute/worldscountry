@@ -75,6 +75,19 @@ test("annual SQLite lookup resolves reference geometry, state, time-specific sou
     assert.equal(db.prepare("PRAGMA integrity_check").get()?.integrity_check, "ok");
     assert.equal(db.prepare("SELECT count(*) AS n FROM atlas_calendar WHERE year=0").get()?.n, 0);
     const profile = db.prepare("SELECT * FROM atlas_by_year WHERE year=? AND name=?");
+    const sg = profile.get(1965, "싱가포르")!;
+    assert.equal(sg.entity, "SGP");
+    assert.equal(sg.locator, "SGP");
+    assert.equal(profile.get(1963, "말레이시아의 싱가포르주")?.locator, sg.locator);
+    assert.notEqual(profile.get(1963, "말레이시아의 싱가포르주")?.entity, sg.entity);
+    assert.equal(
+      db
+        .prepare(
+          "SELECT count(*) AS n FROM atlas_by_year WHERE locator IS NOT NULL AND profile IS NULL AND context IS NULL",
+        )
+        .get()?.n,
+      0,
+    );
     const former = profile.get(1391, "고려")!;
     const next = profile.get(1392, "조선")!;
     assert.equal(former.version, next.version);

@@ -10,6 +10,8 @@ export interface Statistic {
 
 export interface Period {
   mapYear?: number;
+  /** A small modern land outline added solely to locate the historical entry. */
+  locator?: string;
   guide?: string;
   change?: import("./chronicle.ts").LocalChange;
   year: number;

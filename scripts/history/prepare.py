@@ -2,6 +2,7 @@
 from pathlib import Path
 import json, zipfile, math, subprocess
 from osgeo import ogr
+from locators import add_locators
 root = Path(__file__).resolve().parents[2]
 dest = root / "public/history"
 sources = zipfile.ZipFile(dest / "sources.zip")
@@ -389,11 +390,12 @@ def assemble(year):
                 a,b,c,d=poly.GetEnvelope()
                 entry.update(size=poly.Area(),center=[round(x,5) for x in center.GetPoint()[:2]],span=round(min(150,max(1.2,(b-a)*0.88,(d-c)*1.5)),2))
         out.append(dict(type="Feature",properties=dict(id=code),geometry=it["geometry"]))
+    add_locators(year,token,current,index,entries,out,shapes)
     for c in current.values():
         code=locate(shapes,c['center'])
-        if code: entries[code]['links'].append(c['code'])
+        if code and c['code'] not in entries[code]['links']: entries[code]['links'].append(c['code'])
     # Alternate label points for regional maps are matched to the actual
-    # historical geometry. No modern name or border is used for placement.
+    # historical geometry. Small modern locator shapes get no extra labels.
     landmarks = [(116.4,39.9),(116,35),(121.5,42),(134,45),(137.8,36.3),
                  (133.5,34.97),(131,32.8),(141.8,43.9)]
     for pair in landmarks+[(x,y) for x in range(-175,180,10) for y in range(-52,75,8)]:

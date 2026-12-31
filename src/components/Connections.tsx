@@ -3,7 +3,17 @@ import { ArrowLeft, ArrowRight, ChevronDown } from "lucide-react";
 import { getGuide } from "../data/guide";
 import { dateLabel } from "../data/history";
 
-export function Connections({ code, year, name }: { code?: string; year?: number; name?: string }) {
+export function Connections({
+  code,
+  year,
+  name,
+  locator,
+}: {
+  code?: string;
+  year?: number;
+  name?: string;
+  locator?: string;
+}) {
   const [lookup, setLookup] = useState<Awaited<ReturnType<typeof getGuide>>>();
   const [all, setAll] = useState(false);
   useEffect(() => {
@@ -17,7 +27,7 @@ export function Connections({ code, year, name }: { code?: string; year?: number
       alive = false;
     };
   }, []);
-  const links = lookup?.(code, name);
+  const links = lookup?.(code, name, locator);
   if (!links) return null;
   const { versions, events, highlights } = links;
   if (!events.length && versions.length <= 1 && !highlights.length) return null;

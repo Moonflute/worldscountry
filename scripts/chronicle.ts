@@ -100,7 +100,7 @@ export function chronicle(db: DatabaseSync) {
  -- to another year's label when the identity is preserved or explicitly linked.
  CREATE VIEW atlas_by_year AS
  WITH resolved AS (
-   SELECT c.year,c.era,r.source_era,v.id AS version,p.map_name,
+   SELECT c.year,c.era,r.source_era,v.id AS version,p.map_name,p.locator,
           COALESCE(d.name,p.map_name) AS name, COALESCE(d.english,p.map_english) AS english,
           CASE WHEN d.id IS NULL THEN p.map_authority ELSE d.authority END AS authority,
           CASE WHEN COALESCE(d.name,p.map_name)=v.name THEN v.entity ELSE g.entity END AS entity,
@@ -122,6 +122,7 @@ export function chronicle(db: DatabaseSync) {
  INSERT INTO metadata VALUES
    ('chronology','Civil years, BCE negative, no year zero. Inclusive intervals use approximate historical map reconstructions.'),
    ('regional_paths','Curated reading links and geographic reference points do not establish succession. See atlas_events for typed relationships.'),
+   ('locator','A non-null locator identifies a modern Natural Earth map unit used for orientation only. It does not establish historical limits, sea area or political continuity.'),
    ('war_scope','Selected periods, belligerents and representative locations only. Sites are not fronts or territorial control.');
 `);
   const range = db.prepare("INSERT INTO atlas_year_ranges VALUES(?,?,?,?)");

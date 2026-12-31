@@ -72,6 +72,17 @@ Selected editorial changes
   British Indian subcontinent in 1945. A tiny remnant polygon for Ukraine
   is omitted in 1920. Late layers with a degenerate Swiss polygon use its
   1960 outline. Other source inaccuracies may remain.
+* Small places missing or poorly represented in the generalised originals
+  receive locators from Natural Earth, using the map units in public/detail.
+  These cover BHR, MDV, MCO, SGP, FSM, CPV, STP, COM, SLB, MUS, VUT, SYC,
+  PLW, MHL, NRU, KIR and TUV at selected dates. The reader marks them as
+  location guides. Their outlines illustrate modern land only. Reclamation,
+  smaller islands, historical territory, maritime limits and administration
+  can differ considerably. Nan Madol uses Pohnpei alone in early periods.
+  The Gilbert and Ellice islands have separate reading paths during their
+  shared colonial administration. Existing IDs for the Gilbert and Ellice
+  islands and New Hebrides have been retained for 1933 and 1938. A locator
+  field in the map and database identifies these entries by current code.
 * Background relief, coastlines and river paths use modern reference
   data from Natural Earth, public domain, https://www.naturalearthdata.com/
   River paths do not reconstruct the historical courses of these rivers.

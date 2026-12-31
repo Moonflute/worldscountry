@@ -77,19 +77,21 @@ export function viewFor(mode: Mode, f: Frame, country?: Country): Camera {
     PER: 31,
     FJI: 12,
   };
-  const span = country.period
-    ? clamp(
-        country.period.span * 1.5,
-        country.period.year <= -1000
-          ? 21
-          : country.period.links.includes("KOR")
-            ? country.period.year >= 1960
-              ? 18.5
-              : 25
-            : 6,
-        155,
-      )
-    : (spans[country.code] ?? clamp(Math.sqrt(country.areaKm2) / 35, 0.28, 85));
+  const span = country.period?.locator
+    ? country.period.span
+    : country.period
+      ? clamp(
+          country.period.span * 1.5,
+          country.period.year <= -1000
+            ? 21
+            : country.period.links.includes("KOR")
+              ? country.period.year >= 1960
+                ? 18.5
+                : 25
+              : 6,
+          155,
+        )
+      : (spans[country.code] ?? clamp(Math.sqrt(country.areaKm2) / 35, 0.28, 85));
   const scale = clamp(
     Math.min(f.availableWidth * 1.23, f.availableHeight) / span,
     minScale(mode, f),

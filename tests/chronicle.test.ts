@@ -32,7 +32,7 @@ import {
   wars,
 } from "../src/data/chronicle.ts";
 import { regionalPaths } from "../src/data/regions.ts";
-import type { PlaceIndex } from "../src/data/guide.ts";
+import { buildGuide, type Guide, type PlaceIndex } from "../src/data/guide.ts";
 import references from "../scripts/history/references.json" with { type: "json" };
 import ranges from "../scripts/history/ranges.json" with { type: "json" };
 
@@ -127,7 +127,9 @@ test("chronologies agree with the corresponding maps and never overwrite another
 test("a place index points to the correct label and country at the selected date", () => {
   const paths = new Map([...layers].map(([y, layer]) => [y, regionalPaths(y, layer.entries)]));
   const places = read<PlaceIndex>("history/places");
-  assert.ok(Object.keys(places).length >= 190);
+  for (const country of catalog.countries) {
+    if (country.unMember) assert.ok(places[country.code]?.length, country.name);
+  }
   for (const [iso, entries] of Object.entries(places)) {
     assert.ok(catalog.byCode.has(iso));
     for (const [i, [year, id, name]] of entries.entries()) {
@@ -547,5 +549,52 @@ test("capital names follow the selected date within shared maps", () => {
     const cities = historicalAtlas(lookup(year), modern, year).cities.map((c) => c.name);
     assert.ok(cities.includes(city), year + " " + city);
     assert.ok(!cities.includes(other), year + " " + other);
+  }
+});
+
+test("small map units remain selectable without attributing a current border to a historical polity", () => {
+  const guide = buildGuide(read<Guide>("history/guide"));
+  const seen = new Set<string>();
+  for (const [year, layer] of layers) {
+    const view = historicalAtlas(layer, modern);
+    for (const [version, item] of Object.entries(layer.entries)) {
+      if (!item.locator) continue;
+      seen.add(item.locator);
+      const here = catalog.byCode.get(item.locator)!;
+      const selected = atLocation(view, here)!;
+      assert.equal(selected.code, version, year + " " + here.name);
+      assert.equal(selected.period?.locator, here.code);
+      assert.ok(!selected.unMember && !selected.population);
+      assert.ok(entryFor(year, selected.name) || selected.period?.change, year + " " + selected.name);
+    }
+  }
+  assert.equal(seen.size, 17);
+  const path = guide(undefined, "말레이시아의 싱가포르주", "SGP")!;
+  assert.deepEqual(
+    path.highlights.map(([, year]) => year),
+    [1350, 1819, 1942, 1959, 1963, 1965],
+  );
+  assert.deepEqual(path.events, []);
+  assert.deepEqual(guide("SGP")?.highlights, path.highlights);
+  for (const [year, iso, name] of [
+    [-2000, "BHR", "딜문 중심지"],
+    [1300, "FSM", "난마돌과 폰페이섬"],
+    [1350, "SGP", "테마섹"],
+    [1819, "SGP", "동인도 회사의 싱가포르 무역항"],
+    [1942, "SGP", "일본 점령기 싱가포르"],
+    [1963, "SGP", "말레이시아의 싱가포르주"],
+    [1965, "SGP", "싱가포르"],
+    [1938, "VUT", "뉴헤브리디스"],
+    [1977, "TUV", "영국 통치기 엘리스 제도"],
+    [1978, "TUV", "투발루"],
+    [1978, "KIR", "영국 통치기 길버트 제도"],
+    [1979, "KIR", "키리바시"],
+    [1993, "PLW", "신탁 통치기 팔라우"],
+    [1994, "PLW", "팔라우"],
+  ] as const) {
+    const view = historicalAtlas(lookup(year), modern, year);
+    const country = atLocation(view, catalog.byCode.get(iso))!;
+    assert.equal(country.name, name);
+    assert.equal(yearOf(readerHash(year, country)), year);
   }
 });
