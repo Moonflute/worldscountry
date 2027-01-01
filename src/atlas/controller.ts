@@ -147,7 +147,7 @@ export class Controller {
     if (!this.selection.prefs.names && !this.renderer.pins.length) return;
     const origin = this.canvas.getBoundingClientRect();
     const controls = this.canvas.parentElement!.querySelectorAll(
-      ".north,.modes,.period-tag,.war-control,.thematic label,.map-key,.map-info,.controls,.settings-menu",
+      ".north,.modes,.compare-note,.period-tag,.war-control,.thematic label,.map-key,.map-info,.controls,.settings-menu",
     );
     for (const el of controls) {
       const rect = el.getBoundingClientRect();
@@ -175,6 +175,14 @@ export class Controller {
       (this.selection.country?.code === selection.country?.code ||
         this.selection.country?.name === selection.country?.name);
     const changedCountry = this.selection.country !== selection.country;
+    // Closing a comparison should keep its viewport available for exploration.
+    const leavingComparison =
+      this.selection.prefs.comparison &&
+      !selection.region &&
+      !selection.country &&
+      !switched &&
+      !selection.quiz &&
+      selection.mode === this.selection.mode;
     const changedMode =
       this.selection.mode !== selection.mode ||
       this.selection.quiz !== selection.quiz ||
@@ -183,7 +191,7 @@ export class Controller {
       this.selection.region !== selection.region;
     this.selection = selection;
     this.frame = this.measure();
-    if (changedMode || (!keepCamera && (changedCountry || refocus)))
+    if (!leavingComparison && (changedMode || (!keepCamera && (changedCountry || refocus))))
       this.reset(!changedMode && !switched);
     else this.refresh();
   }

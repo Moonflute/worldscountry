@@ -11,6 +11,7 @@ for path in (root/"public/history").glob("*.json"):
     names+= [v["name"] for v in json.loads(path.read_text())["entries"].values()]
 for filename,field in (("changes","name"),("wars","title")):
     names+=[row[field] for row in json.loads((root / "scripts/history" / (filename+".json")).read_text())]
+names+=[v[2] for v in json.loads((root/"public/history/frontier-names.json").read_text())]
 font=TTFont(sys.argv[1],recalcTimestamp=False)
 s=subset.Subsetter()
 s.populate(text="".join(names))

@@ -1,3 +1,4 @@
+import { openBook, type BorderBook } from "./frontiers.ts";
 import { feature, neighbors } from "topojson-client";
 import worldlinks from "../../scripts/history/worldlinks.json" with { type: "json" };
 import riverLines from "../../scripts/history/rivers.json" with { type: "json" };
@@ -11,6 +12,7 @@ import { regionalPaths } from "./regions.ts";
 import { activeWars, changesFor } from "./chronicle.ts";
 export type HistoryLayer = Borders & {
   year: Year;
+  start?: number;
   areas?: Record<string, number>;
   entries: Record<
     string,
@@ -123,6 +125,22 @@ const sites: [string, number, number, number, number][] = [
 // historical layer. The present-day database is never used as a facts fallback.
 function indexLayer(layer: HistoryLayer) {
   const byPlace = regionalPaths(layer.year, layer.entries);
+  // Prefer the actual selected-year footprint to an old reading path
+  // that no longer has a corresponding territory.
+  if (layer.start) {
+    for (const [iso, path] of byPlace)
+      byPlace.set(
+        iso,
+        path.filter((id) => !layer.entries[id].unmapped),
+      );
+    for (const [code, entry] of Object.entries(layer.entries)) {
+      for (const iso of entry.links) {
+        const path = byPlace.get(iso) ?? [];
+        if (!path.includes(code)) path.push(code);
+        byPlace.set(iso, path);
+      }
+    }
+  }
   const related = new Map<string, string[]>();
   for (const [iso, codes] of byPlace) {
     for (const code of codes) {
@@ -149,21 +167,23 @@ export function historicalAtlas(layer: HistoryLayer, modern: AtlasData, year = l
   const rules = year === layer.year ? referenceRules : changesFor(year);
   const mapYear = referenceFor(year).sourceYear;
   const records: CountryDatabase = {};
-  shapes.forEach((g, i) => {
-    const code = String(g.id);
+  const indices = new Map(shapes.map((g, i) => [String(g.id), i]));
+  for (const code in layer.entries) {
+    const i = indices.get(code);
+    const g = i === undefined ? undefined : shapes[i];
     const { name: base, english: original, center, ...metadata } = layer.entries[code];
-    const change = rules.get(base);
+    const change = metadata.supplemental ? undefined : rules.get(base);
     const name = change?.name ?? base;
     if (Object.hasOwn(records, name)) throw new Error("Duplicate region " + name);
     const english = change?.english ?? original;
     // The same shape can stand for different governments across years.
     const identity = referenceRules.get(base)?.name ?? base;
-    const guide = name === identity ? code : change?.guide;
+    const guide = metadata.supplemental ? undefined : name === identity ? code : change?.guide;
     const related = placesByCode.get(code) ?? [];
     const period = {
       ...metadata,
       year,
-      mapYear,
+      mapYear: metadata.source === 1 ? layer.start : mapYear,
       change,
       guide,
       related,
@@ -190,8 +210,9 @@ export function historicalAtlas(layer: HistoryLayer, modern: AtlasData, year = l
       iso2: "",
       nativeNames: [],
       officialName: english,
-      areaKm2: layer.areas?.[code] ?? geoArea(feature(layer, g)) * 6371 ** 2,
-      borders: adjacent[i].map((j) => String(shapes[j].id)),
+      areaKm2: layer.areas?.[code] ?? (g ? geoArea(feature(layer, g)) * 6371 ** 2 : 0),
+      borders:
+        i === undefined ? [] : adjacent[i].filter((j) => j !== i).map((j) => String(shapes[j].id)),
       region: "",
       subregion: "",
       population: null,
@@ -210,7 +231,7 @@ export function historicalAtlas(layer: HistoryLayer, modern: AtlasData, year = l
       unMember: false,
       landlocked: false,
     };
-  });
+  }
   const catalog = createCatalog(records);
   const cities = sites
     .filter(([, , , first, last]) => year >= first && year <= last)
@@ -221,7 +242,7 @@ export function historicalAtlas(layer: HistoryLayer, modern: AtlasData, year = l
   );
   return {
     year,
-    mapYear,
+    mapYear: layer.start ?? mapYear,
     contemporaries,
     conflicts: activeWars(year),
     byPlace,
@@ -237,24 +258,48 @@ export function historicalAtlas(layer: HistoryLayer, modern: AtlasData, year = l
             geometry: { type: "MultiLineString", coordinates: riverLines },
           }
         : undefined,
-    countriesByArea: [...catalog.countries].sort((a, b) => b.areaKm2 - a.areaKm2),
+    countriesByArea: catalog.countries
+      .filter((c) => !c.period?.unmapped)
+      .sort((a, b) => b.areaKm2 - a.areaKm2),
   };
 }
 
-// Only cache reference layers. Scrubbing within an interval needs neither a
-// second request nor a second copy of the topology or its adjacency index.
-const snapshots = new Map<Year, HistoryLayer>();
+// Coalesce rapid year steps within the same book. A cancelled selection
+// cannot commit stale results, but its shared in-flight download is reusable.
+const books = new Map<Year, Promise<ReturnType<typeof openBook>>>();
+// The active pair includes the catalog and adjacency index. Keep the
+// reader responsive while alternating between the two sides of an event.
+const snapshots = new Map<number, { modern: AtlasData; atlas: AtlasData }>();
 export async function fetchEra(year: Year, modern: AtlasData, signal: AbortSignal) {
-  const key = referenceFor(year).year;
-  let data = snapshots.get(key);
-  if (!data) {
-    const res = await fetch(import.meta.env.BASE_URL + "history/" + key + ".json", { signal });
-    if (!res.ok) throw new Error("Map " + key);
-    data = (await res.json()) as HistoryLayer;
-    if (data.year !== key) throw new Error("Wrong historical layer");
-    signal.throwIfAborted();
-    if (snapshots.size >= 2) snapshots.delete(snapshots.keys().next().value!);
-    snapshots.set(key, data);
+  signal.throwIfAborted();
+  const cached = snapshots.get(year);
+  if (cached?.modern === modern) {
+    snapshots.delete(year);
+    snapshots.set(year, cached);
+    return cached.atlas;
   }
-  return historicalAtlas(data, modern, year);
+  const key = referenceFor(year).year;
+  let pending = books.get(key);
+  if (!pending) {
+    pending = fetch(import.meta.env.BASE_URL + "history/borders/" + key + ".json").then(
+      async (response) => {
+        if (!response.ok) throw new Error("Map " + key);
+        const book = (await response.json()) as BorderBook;
+        if (book.year !== key) throw new Error("Wrong historical layer");
+        return openBook(book);
+      },
+    );
+    const task = pending;
+    pending.catch(() => {
+      if (books.get(key) === task) books.delete(key);
+    });
+    if (books.size >= 3) books.delete(books.keys().next().value!);
+  } else books.delete(key);
+  books.set(key, pending);
+  const get = await pending;
+  signal.throwIfAborted();
+  const atlas = historicalAtlas(get(year), modern, year);
+  snapshots.set(year, { modern, atlas });
+  if (snapshots.size > 2) snapshots.delete(snapshots.keys().next().value!);
+  return atlas;
 }

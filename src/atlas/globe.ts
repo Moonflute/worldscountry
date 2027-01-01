@@ -115,19 +115,24 @@ export function globeGPU(canvas: HTMLCanvasElement) {
   let region = "";
   const textures = new Map<Texture, WebGLTexture>();
   const limit = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number;
-  function attach(surface: Texture) {
-    const found = textures.get(surface);
-    if (found) {
-      gl.bindTexture(gl.TEXTURE_2D, found);
-      return;
-    }
+  let political: WebGLTexture | null = null;
+  function upload(image: HTMLImageElement | HTMLCanvasElement) {
     const id = gl.createTexture()!;
     gl.bindTexture(gl.TEXTURE_2D, id);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, surface.image);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+    return id;
+  }
+  function attach(surface: Texture) {
+    const found = textures.get(surface);
+    if (found) {
+      gl.bindTexture(gl.TEXTURE_2D, found);
+      return;
+    }
+    const id = upload(surface.image);
     textures.set(surface, id);
   }
   function release(t: Texture) {
@@ -138,6 +143,10 @@ export function globeGPU(canvas: HTMLCanvasElement) {
   return {
     limit,
     release,
+    prepareInk(image?: HTMLCanvasElement) {
+      if (political) gl.deleteTexture(political);
+      political = image ? upload(image) : null;
+    },
     draw(
       c: Camera,
       f: Frame,
@@ -146,6 +155,7 @@ export function globeGPU(canvas: HTMLCanvasElement) {
       detail: Patch[],
       moving: boolean,
       grid: boolean,
+      withInk: boolean,
     ) {
       if (gl.isContextLost()) return false;
       // Limit both framebuffer memory and fill rate during a gesture.
@@ -188,7 +198,8 @@ export function globeGPU(canvas: HTMLCanvasElement) {
       const mesh = moving && c.scale < 1800 ? coarse : sphere;
       gl.bindVertexArray(mesh.vao);
       gl.uniform4f(bounds, (-180 - c.lon) * rad, Math.PI / 2, 2 * Math.PI, -Math.PI);
-      attach(base);
+      if (withInk && political) gl.bindTexture(gl.TEXTURE_2D, political);
+      else attach(base);
       gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_SHORT, 0);
       if (detail.length) {
         const overlay = detail[0].tile.z <= 2 ? relief : patch;
@@ -209,6 +220,7 @@ export function globeGPU(canvas: HTMLCanvasElement) {
       return true;
     },
     dispose() {
+      if (political) gl.deleteTexture(political);
       textures.forEach((id) => gl.deleteTexture(id));
       for (const g of [sphere, coarse, patch, relief]) {
         gl.deleteVertexArray(g.vao);

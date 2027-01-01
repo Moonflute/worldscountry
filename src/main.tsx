@@ -70,6 +70,7 @@ function App({ atlas }: { atlas: AtlasData }) {
     year,
     war,
     site,
+    comparison,
     chooseWar,
     stop,
     refocus,
@@ -92,7 +93,7 @@ function App({ atlas }: { atlas: AtlasData }) {
     setRound(undefined);
   };
   const exit = () => {
-    history.replaceState(null, "", readerHash(year, country, war?.id, site?.label));
+    history.replaceState(null, "", readerHash(year, country, war?.id, site?.label, comparison?.id));
     setQuiz(undefined);
     setRound(undefined);
     refocus();
@@ -244,7 +245,10 @@ function App({ atlas }: { atlas: AtlasData }) {
           country={quiz ? (mapQuiz && answered ? activeQuestion.target : undefined) : country}
           quiz={mapQuiz}
           obscured={!!quiz && !conquest && !mapQuiz}
-          region={mapQuiz && round ? regionViews[round.continent] : undefined}
+          comparison={quiz ? undefined : comparison}
+          region={
+            mapQuiz && round ? regionViews[round.continent] : quiz ? undefined : comparison?.region
+          }
           conquered={conquest ? conquered : undefined}
           locked={!!quiz && !conquest && (!mapQuiz || answered)}
           choose={conquest ? inspect : mapQuiz ? pick : choose}
@@ -263,6 +267,9 @@ function App({ atlas }: { atlas: AtlasData }) {
             change={travel}
             loading={loading}
             error={error}
+            compare={comparison}
+            browse={() => openEpoch("국경 변화")}
+            leave={() => choose()}
             open={openHistory}
             war={war?.id}
           />

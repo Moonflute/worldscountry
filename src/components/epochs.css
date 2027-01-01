@@ -258,3 +258,62 @@
     gap: 7px;
   }
 }
+.filter-border {
+  display: grid;
+  grid-template-columns: 1fr minmax(100px, 25%);
+  align-items: stretch;
+  gap: 8px;
+  margin-top: 16px;
+}
+.filter-border .war-search {
+  margin: 0;
+  min-width: 0;
+}
+.filter-border select {
+  font-size: 14px;
+  padding: 0 8px;
+  min-width: 0;
+  border: 1px solid #c8d2d8;
+  background: white;
+  border-radius: 5px;
+  color: var(--navy);
+}
+.border-link {
+  color: var(--copper);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 650;
+}
+@media (max-width: 390px) {
+  .epoch-tabs button {
+    font-size: 12px;
+  }
+  .filter-border .war-search {
+    padding-inline: 7px;
+    gap: 4px;
+  }
+  .filter-border .war-search input::placeholder {
+    font-size: 12px;
+  }
+}
+.period-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.epoch-dialog .period-head button {
+  background: transparent;
+  color: #1b5163;
+  font-size: 13px;
+  font-weight: 600;
+}
+.epoch-dialog section .period-intervals {
+  grid-template-columns: repeat(auto-fit, minmax(min(140px, 45%), 1fr));
+}
+.epoch-dialog .period-intervals button {
+  font-size: 13px;
+  font-weight: 570;
+  color: var(--navy);
+  font-variant-numeric: tabular-nums;
+}

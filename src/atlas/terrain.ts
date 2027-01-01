@@ -1,4 +1,5 @@
 import { clamp, longitudeScale, rad, type Camera, type Frame, type Mode } from "./camera";
+import type { Borders } from "./borders";
 import { globeGPU } from "./globe";
 import { tilePlan, visibleExtent, type Layer } from "./tiles";
 import { TileCache, loadImage, type Texture, type Patch } from "./texture";
@@ -16,6 +17,13 @@ export class Terrain {
   private update: () => void;
   private abort = new AbortController();
   private regionalFailed = false;
+  private ink?: { fills: ReadonlyMap<string, string>; base: Texture; ready: boolean; timer: number };
+  private clearInk() {
+    if (!this.ink) return;
+    window.clearTimeout(this.ink.timer);
+    this.gpu?.prepareInk();
+    this.ink = undefined;
+  }
   private shown?: { layer: Layer; texture: Texture };
 
   constructor(planet: HTMLCanvasElement, update: () => void) {
@@ -44,6 +52,7 @@ export class Terrain {
     this.update();
   };
   private restored = () => {
+    this.clearInk();
     this.gpu = undefined;
     this.update();
   };
@@ -52,6 +61,7 @@ export class Terrain {
     this.abort.abort();
     this.planet.removeEventListener("webglcontextlost", this.lost);
     this.planet.removeEventListener("webglcontextrestored", this.restored);
+    this.clearInk();
     this.gpu?.dispose();
     this.tiles.dispose();
   }
@@ -113,6 +123,7 @@ export class Terrain {
   }
 
   drawMap(ctx: Context, f: Frame, c: Camera, moving: boolean, layer: Layer, localOnly = false) {
+    this.clearInk();
     if (!this.planet.hidden) this.planet.hidden = true;
     const dx = longitudeScale(c),
       dy = c.scale;
@@ -184,6 +195,8 @@ export class Terrain {
     layer: Layer,
     grid: boolean,
     localOnly = false,
+    borders?: Borders,
+    fills?: ReadonlyMap<string, string>,
   ) {
     if (this.gpu === undefined) this.gpu = globeGPU(this.planet);
     const ratio = ctx.getTransform().a;
@@ -207,15 +220,42 @@ export class Terrain {
       : this.patches(c, f, "globe", layer, moving);
     if (!current) return false;
     this.shown = { layer, texture: current };
-    if (this.gpu?.draw(c, f, ratio, current, detail, moving, grid)) {
+    // The entire political map is static as the globe rotates. Bake it
+    // once after settling, release the staging canvas immediately, and
+    // bound the cache to a single 8 MiB texture. At rest and at larger
+    // scales the precise outlines still come from the vector renderer.
+    if (this.ink && (this.ink.fills !== fills || this.ink.base !== current || !borders))
+      this.clearInk();
+    const eligible = this.gpu && this.gpu.limit >= 2048 && c.scale < 590 && !detail.length;
+    if (eligible && !moving && !this.ink && borders && fills && current === this.local.get("world")) {
+      const ink = { fills, base: current, ready: false, timer: 0 };
+      this.ink = ink;
+      ink.timer = window.setTimeout(() => {
+        if (!this.gpu || this.ink !== ink) return;
+        const raster = document.createElement("canvas");
+        raster.width = 2048;
+        raster.height = 1024;
+        const paint = raster.getContext("2d");
+        if (!paint) return;
+        paint.drawImage(current.image, 0, 0, 2048, 1024);
+        borders.paintGlobe(paint, fills);
+        this.gpu.prepareInk(raster);
+        ink.ready = true;
+        raster.width = raster.height = 0;
+      }, 160);
+    }
+    if (moving && this.ink && !this.ink.ready) this.clearInk();
+    const useInk = !!(eligible && moving && this.ink?.ready);
+    if (this.gpu?.draw(c, f, ratio, current, detail, moving, grid, useInk)) {
       if (this.planet.hidden) this.planet.hidden = false;
-      return true;
+      return useInk ? "political" : "terrain";
     }
     this.planet.hidden = true;
     this.softwareGlobe(ctx, f, c, moving, current, detail);
     return false;
   }
   hide() {
+    this.clearInk();
     this.planet.hidden = true;
     this.tiles.visible([], "terrain", false);
   }

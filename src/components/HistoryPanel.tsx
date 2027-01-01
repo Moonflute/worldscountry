@@ -3,7 +3,8 @@ import { Snapshot } from "./Trends";
 import type { Country, Catalog } from "../data/catalog";
 import type { Borders } from "../data/load";
 import { Connections } from "./Connections";
-import { dateLabel, interval, referenceFor } from "../data/history";
+import { dateLabel, referenceFor } from "../data/history";
+import { coverage, mapCaution } from "../data/border-time";
 import { geoDistance } from "d3-geo";
 import { sidesAt, sitesAt, type War } from "../data/war";
 import { MapPin, Swords, ChevronRight } from "lucide-react";
@@ -80,7 +81,8 @@ export default function HistoryPanel({
   const note = entry?.note;
   const peers = peerGroup(c, catalog);
   const related = contemporaries.filter((other) => other !== c && !peers?.countries.includes(other));
-  const reconstructed = era.year !== era.sourceYear;
+  const { unmapped, source } = c.period!;
+  const boundary = source === 1 ? "연도별 영역" : source === 2 ? "기본도 보정" : "기본도";
   const modernPlaces = links.flatMap((id) => modern.byCode.get(id) ?? []);
   const relatedPlaces = (c.period!.related ?? [])
     .filter((id) => !links.includes(id))
@@ -104,7 +106,7 @@ export default function HistoryPanel({
       compact={
         <div>
           <MapPin size={14} />
-          {note?.[1] ?? (locator ? "위치 참고도" : dateLabel(era.year) + " 복원도")}
+          {note?.[1] ?? (locator ? "위치 참고도" : unmapped ? "지역 해설" : coverage(year) + " 국경")}
         </div>
       }
     >
@@ -120,7 +122,9 @@ export default function HistoryPanel({
         ) : (
           !change && (
             <p className="intro">
-              {c.name}의 {dateLabel(era.year)} 복원 범위입니다.
+              {unmapped
+                ? dateLabel(year) + "의 " + c.name + "에 관한 지역 항목입니다."
+                : dateLabel(year) + " 무렵 " + c.name + "의 추정 범위입니다."}
               {modernPlaces.length > 0 &&
                 " 현재 " +
                   modernPlaces
@@ -164,26 +168,26 @@ export default function HistoryPanel({
             <dd>
               {locator
                 ? "현대 윤곽으로 위치 표시"
-                : dateLabel(era.year) + (reconstructed ? " 재구성" : " 복원도")}
+                : unmapped
+                  ? "해설만 제공"
+                  : coverage(year) + " · " + boundary}
             </dd>
           </div>
         </dl>
         {locator ? (
           <p className="fine">
             위치를 찾을 수 있도록 Natural Earth의 현대 육지 윤곽을 사용했습니다. 당시 통치 범위나 영해는
-            표시하지 않습니다. 주변 지역은 {dateLabel(era.year)} 기준입니다.
+            표시하지 않습니다. 주변 지역은 {coverage(year)} 국경 자료입니다.
           </p>
         ) : (
-          (year !== era.year ||
-            reconstructed ||
-            (change?.base !== undefined && change.base !== c.name)) && (
-            <p className="fine">
-              {reconstructed && dateLabel(era.sourceYear) + " 지도를 바탕으로 재구성했습니다. "}
-              {year !== era.year && interval(era.from, era.to) + "에 같은 지도를 사용합니다. "}
-              {change && change.base !== c.name && change.base + "의 윤곽을 빌려 표시했습니다. "}당시
-              실제 통치 범위와 차이가 있습니다.
-            </p>
-          )
+          <p className="fine">
+            {unmapped
+              ? "이 시점에는 독립된 윤곽을 따로 그리지 않았습니다. 지도에서 관련 지역을 살펴보세요."
+              : source === 1
+                ? "Cliopatria와 기본도, 사건별 보정을 바탕으로 그린 추정선입니다."
+                : dateLabel(era.year) + " 기본도를 바탕으로 주변 영역을 반영했습니다."}{" "}
+            {mapCaution(year)}
+          </p>
         )}
         {localWars?.length ? (
           <section className="current-wars">
@@ -204,7 +208,8 @@ export default function HistoryPanel({
         {related.length > 0 && (
           <Links title={dateLabel(year) + " 다른 지역 보기"} countries={related} choose={choose} />
         )}
-        {[230, 270, 350].includes(era.year) &&
+        {source !== 1 &&
+          [230, 270, 350].includes(era.year) &&
           ["위나라", "촉한", "손오", "유비 세력", "손권 세력", "서진", "동진", "오호십육국"].includes(
             c.name,
           ) && (
@@ -256,7 +261,7 @@ export default function HistoryPanel({
           있습니다.
         </p>
         <button className="evidence" onClick={sources}>
-          {locator ? "Natural Earth" : "Historical Basemaps"} · 출처와 가공 내역
+          {locator ? "Natural Earth" : "Cliopatria · Historical Basemaps"} · 출처와 가공 내역
         </button>
       </div>
     </Entry>

@@ -64,6 +64,7 @@ const files = [
   "data/trends.json",
   "history/guide.json",
   "history/find.json",
+  "history/frontier-names.json",
   "history/places.json",
   "manifest.webmanifest",
   "icons/icon-180.png",
@@ -84,6 +85,7 @@ for (const file of [
     .filter((f) => /^-?\d+\.json$/.test(f))
     .sort()
     .map((f) => "history/" + f),
+  ...eras.map(({ year }) => "history/borders/" + year + ".json"),
   "flags.pack",
   "data/atlas.pack",
   ...["detail", "photos", "terrain"].flatMap((dir) =>

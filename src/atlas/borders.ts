@@ -26,6 +26,7 @@ function shapeOf(topology: Topology, geometry: GeometryObject, code = String(geo
   const read = () => (decoded ??= feature(topology, geometry) as Feature);
   const [west, south, east, north] = geometry.bbox ?? flat.bounds(read()).flat();
   return {
+    geometry,
     code,
     west,
     south,
@@ -84,11 +85,17 @@ export class Borders {
   private hitTest = document.createElement("canvas").getContext("2d")!;
   private displayed: Map<string, Shape>;
   private lastFlat?: { shapes: Shape[]; path: Path2D };
-  constructor(atlas: AtlasData, update: () => void) {
+  constructor(atlas: AtlasData, update: () => void, previous?: Borders) {
     this.atlas = atlas;
     this.update = update;
-    for (const g of atlas.borders.objects.countries.geometries)
-      this.base.set(String(g.id), shapeOf(atlas.borders, g));
+    // Reuse decoded paths and globe vectors only for identical shapes in
+    // the same arc table. Do not retain old renderers or unrelated books.
+    const reuse = previous?.atlas.borders.arcs === atlas.borders.arcs ? previous.base : undefined;
+    for (const g of atlas.borders.objects.countries.geometries) {
+      const id = String(g.id),
+        prior = reuse?.get(id);
+      this.base.set(id, prior?.geometry === g ? prior : shapeOf(atlas.borders, g));
+    }
     if (atlas.overview === atlas.borders) this.overview = this.base;
     else
       for (const g of atlas.overview.objects.countries.geometries)
@@ -197,6 +204,25 @@ export class Borders {
     for (const s of shapes) path.addPath(s.path);
     this.lastFlat = { shapes, path };
     return path;
+  }
+  // Equirectangular ink, used only for small-scale globe gestures. The
+  // actual globe mesh handles rotation, clipping and the date line.
+  paintGlobe(ctx: CanvasRenderingContext2D, fills: ReadonlyMap<string, string>) {
+    const scale = ctx.canvas.width / 360;
+    ctx.translate(ctx.canvas.width / 2, ctx.canvas.height / 2);
+    ctx.scale(scale, -scale);
+    ctx.globalAlpha = 0.61;
+    const edges = new Path2D();
+    for (const shape of this.base.values()) {
+      ctx.fillStyle = fills.get(shape.code) ?? "#aebfc0";
+      ctx.fill(shape.path, "evenodd");
+      edges.addPath(shape.path);
+    }
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = 1.35 / scale;
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = "#678a88";
+    ctx.stroke(edges);
   }
   trace(
     ctx: CanvasRenderingContext2D,

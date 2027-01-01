@@ -1,3 +1,4 @@
+import dates from "../../scripts/history/steps.json" with { type: "json" };
 import type { Country } from "./catalog.ts";
 import type { AtlasData } from "./load.ts";
 import source from "../../scripts/history/eras.json" with { type: "json" };
@@ -17,6 +18,7 @@ export const eras = (source as [number, string, string, string][]).map(
     to: ranges[index + 1] ? ranges[index + 1][0] - 1 : lastYear,
   }),
 );
+export const borderYears: number[] = dates;
 export const years = eras.map((e) => e.year);
 export const periods = Object.fromEntries(eras.map((e) => [e.year, e.title]));
 export const yearKey = (year: number) => (year < 0 ? "bc" + -year : String(year));
@@ -53,7 +55,7 @@ export function yearOf(hash: string) {
   const year = Number(n) * (bce ? -1 : 1);
   if (!validYear(year)) return;
   if (legacy) return years.includes(year) && /^-\d{3,4}$/.test(extra) ? year : undefined;
-  if (/^(?:-world|-war-[a-z0-9-]+(?:\/[^/?#]{1,500})?)?$/.test(extra)) return year;
+  if (/^(?:-world|-border-[a-z0-9-]+|-war-[a-z0-9-]+(?:\/[^/?#]{1,500})?)?$/.test(extra)) return year;
   const country = /^\/H((?:bc)?[1-9]\d{0,3})-\d{3,4}$/.exec(extra);
   if (country?.[1] === yearKey(referenceFor(year).year)) return year;
 }
@@ -68,8 +70,15 @@ export function siteLabel(hash?: string) {
     return;
   }
 }
-export function readerHash(year?: Year, country?: Country, war?: string, site?: string) {
+export function readerHash(
+  year?: Year,
+  country?: Country,
+  war?: string,
+  site?: string,
+  comparison?: string,
+) {
   if (!year) return "#" + (country?.code ?? "world");
+  if (comparison) return "#" + yearKey(year) + "-border-" + comparison;
   if (war) return "#" + yearKey(year) + "-war-" + war + (site ? "/" + encodeURIComponent(site) : "");
   if (!country) return "#" + yearKey(year) + "-world";
   return (
@@ -81,7 +90,31 @@ export function atLocation(atlas: AtlasData, anchor?: Country, preferred?: Count
   const path = atlas.byPlace?.get(anchor.code);
   if (path) {
     const options = path.map((id) => atlas.catalog.byCode.get(id)!);
-    return options.find((c) => c.code === preferred?.code || c.name === preferred?.name) ?? options[0];
+    if (options.length)
+      return (
+        options.find((c) => c.code === preferred?.code || c.name === preferred?.name) ?? options[0]
+      );
   }
   return atlas.catalog.countries.find((c) => c.period?.links.includes(anchor.code));
+}
+
+export function occupationYear(year: number) {
+  return (
+    (year >= 1592 && year < 1598) ||
+    (year >= 1636 && year <= 1637) ||
+    year === 1812 ||
+    (year >= 1914 && year <= 1918) ||
+    (year >= 1937 && year <= 1945) ||
+    year === 1956 ||
+    (year >= 1967 && year < 1982) ||
+    year === 1990 ||
+    year >= 2014
+  );
+}
+export function mapTag(year: number, mapYear?: number) {
+  if (year >= 2022) return "2022년 말 기준";
+  if (year === 1950) return "9월 초 전선";
+  if (year === 1951 || year === 1952) return "전쟁 전 38선";
+  if (occupationYear(year)) return "점령지 포함";
+  return mapYear && mapYear !== year ? dateLabel(mapYear) + "부터" : "국경 복원도";
 }

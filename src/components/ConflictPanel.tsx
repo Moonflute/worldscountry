@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ChevronUp, ChevronDown, Crosshair, Swords, X } from "lucide-react";
-import { dateLabel, interval, referenceFor, stepYear } from "../data/history";
+import { dateLabel, interval, stepYear } from "../data/history";
+import { coverage, mapCaution } from "../data/border-time";
 import { sidesAt, sitesAt, type War, type WarSite } from "../data/war";
 import type { Travel } from "./useReader";
 import { Links } from "./Entry";
@@ -57,7 +58,7 @@ export default function ConflictPanel({
   const down = useRef<number | undefined>(undefined);
   const [sideA, sideB] = sidesAt(war, year);
   const sites = sitesAt(war, year);
-  const background = referenceFor(year);
+
   const names = [sideA, sideB]
     .flatMap((side) => side.split(/ *· */))
     .flatMap((n) => [n, ...(relatedNames[n] ?? [])]);
@@ -160,8 +161,7 @@ export default function ConflictPanel({
             차이가 있습니다. 표식은 전선이나 점령 범위를 나타내지 않습니다.
           </p>
           <p className="fine">
-            배경은 {dateLabel(background.year)}{" "}
-            {background.year === background.sourceYear ? "복원도" : "재구성 지도"}입니다.
+            {coverage(year)} 국경 자료입니다. {mapCaution(year)}
           </p>
           {countries.length > 0 && (
             <Links title="관련 국가 정보" countries={countries} choose={choose} />

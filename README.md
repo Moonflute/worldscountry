@@ -15,6 +15,8 @@
 [기원전 3000년 문명 지도](https://moonflute.github.io/worldscountry/#bc3000) · [촉한](https://moonflute.github.io/worldscountry/#H230-067) · [475년 백제](https://moonflute.github.io/worldscountry/#475/H400-004) · [고려](https://moonflute.github.io/worldscountry/#H1000-020) · [조선](https://moonflute.github.io/worldscountry/#1592/H1600-005) · [현재 대한민국](https://moonflute.github.io/worldscountry/#KOR)
 
 - 상단 **역사 지도**에서 기원전·서기를 선택하고 연도를 입력하거나 막대를 움직입니다. 기원전 3000년부터 올해까지 1년 단위로 이동합니다. 하단 연도 양옆의 화살표로 한 해씩 넘기고 **현재**로 돌아올 수 있습니다. 기원전 1년 다음은 서기 1년입니다.
+- 지도 하단의 **국경 변화** 또는 **역사 지도 → 국경 변화**에서 [165개 사건](scripts/history/comparisons.json)을 검색하고 지역별로 좁힐 수 있습니다. 사건을 고르면 같은 위치와 배율에서 두 해를 번갈아 봅니다. 점은 비교 지점입니다. 지도에 칠한 색은 그 지점이 속한 영역 전체를 나타내며, 전쟁 중에는 점령 범위를 포함합니다. 지점 이름 옆의 나라를 누르면 그해의 설명을 엽니다.
+- [한성 함락](https://moonflute.github.io/worldscountry/#475-border-hanseong) · [베르됭 조약](https://moonflute.github.io/worldscountry/#843-border-verdun) · [임진왜란](https://moonflute.github.io/worldscountry/#1592-border-imjin) · [폴란드 분할 점령](https://moonflute.github.io/worldscountry/#1939-border-poland-war) · [남수단 독립](https://moonflute.github.io/worldscountry/#2011-border-south-sudan)
 - 현재 국가의 **기본 정보 → 이 지역의 옛 나라 보기** 또는 **역사 지도 → 지역별 옛 나라**를 열면 그 지역에 있던 옛 나라·문화권을 시대순으로 살펴볼 수 있습니다. 휴대폰에서는 지도의 아래 카드를 눌러 상세 정보를 엽니다. 검색창에서 ‘황허 문명’, ‘로마 제국’, ‘조선’처럼 이름으로도 찾을 수 있습니다.
 - **역사의 흐름**에서 229개 주요 연도·사건과 250개 관계를 따라갑니다. ‘웅진 천도’, ‘베르됭 조약’처럼 사건으로도 검색할 수 있습니다. 통일과 분할, 독립과 식민 통치, 문화적 영향 등 관계 유형을 구분합니다. 두 나라의 영역이 겹친다는 사실만으로 법적 계승 관계가 성립하지 않습니다.
 - **역사 지도 → 주요 전쟁**에는 186개 전쟁·전역과 563개 장소 기록이 있습니다. 전쟁 이름이나 참가 세력, ‘명량해전’, ‘워털루’, ‘D-Day’ 등으로 검색합니다. 지도 위의 표식을 누르면 교전 세력과 해당 연도의 장소를 확인할 수 있습니다. 설정의 **전쟁 위치**로 표식을 숨길 수 있습니다. 대표 전투·작전 지역을 선별했으며 전선, 점령 범위, 실시간 전황을 나타내지 않습니다.
@@ -22,7 +24,11 @@
 
 ### 역사 지도를 읽는 법
 
-66장의 기준 지도에는 국가·속령·문화권이 시점별 합계 8,446개 있습니다. 같은 나라가 여러 시점에 등장합니다. 각 지도가 담당하는 [기간](scripts/history/ranges.json) 안에서는 도형을 공유합니다. 지역별로 국명과 통치 세력 등을 보정하는 [연도 규칙 531개](scripts/history/changes.json)와 [해설 641편](scripts/history/articles.json)을 따로 관리합니다. 예를 들어 같은 윤곽으로 표시한 한반도에서도 1391년에는 고려, 1392년에는 조선이 열립니다. 백제의 중심지는 475년 웅진, 538년 사비로 바뀝니다.
+기원전 3000년부터 연도를 직접 고를 수 있습니다. 세계 지도에 그려지는 선분 집합을 비교하면 [579개 연속 구간](scripts/history/steps.json), 서로 다른 국경선 배치 578개입니다. 예전 국경으로 돌아오면 새 구간이 시작됩니다. 세계 어느 한 지역만 바뀌어도 다음 구간으로 넘어갑니다. 시대별 지도에서 **전체 …개 구간**을 열면 각 구간의 시작 연도로 이동합니다.
+
+[기존 66개 지도](scripts/history/ranges.json)는 배경과 해설의 기준으로 유지합니다. 같은 시기의 여러 영토 변화를 하나의 파일에 묶습니다. 통치 주체가 바뀌고 경계선이 같은 경우까지 포함한 지도 상태는 592개입니다. 여기에 [국명·통치 세력 등 연도 규칙](scripts/history/changes.json)과 [해설](scripts/history/articles.json)이 적용됩니다. 한강 유역은 475년, 551년, 553년에 소속 영역이 바뀝니다. 고려에서 조선으로 넘어갈 때처럼 강역을 이어받은 경우에는 왕조가 바뀌어도 같은 경계선이 유지됩니다.
+
+각 연도의 대표적인 영역을 보여 줍니다. 자료 사이의 공백에는 가까운 시기의 영역을 사용합니다. 고대 국가의 위치, 군대의 일시적 진출과 실제 지배 범위에는 불확실성이 있습니다. 초기 삼국은 기록상의 건국 연대를 따르며 진한·마한 등에 걸친 초기 세력의 강역은 특히 불확실합니다. 1950년 한반도는 9월 초 낙동강 방어선 무렵, 1951~1952년은 전쟁 전 38선을 참고선으로 표시합니다. 우크라이나 내 점령 지역의 마지막 자료는 2022년 말까지입니다. 점령지 표시는 주권의 변경을 뜻하지 않습니다.
 
 유엔 회원국 193개국 모두에서 관련 역사 항목으로 이동할 수 있습니다. 원본에 빠진 싱가포르·모나코·몰디브 등 [작은 지역 17곳](scripts/history/locators.py)은 Natural Earth의 현대 육지 윤곽으로 위치를 표시합니다. 이 경우 지도에 **위치 참고**가 뜨며 SQLite의 `locator` 열에 현재 국가 코드가 들어갑니다. 당시 통치 범위와 영해를 추정하는 데 쓸 수 없습니다. [1963년 싱가포르](https://moonflute.github.io/worldscountry/#1963/H1960-803)에서 연표를 따라 1965년 독립과 독립법 원문으로 이동해 보세요.
 
@@ -48,7 +54,7 @@
 - Android에서는 Chrome의 메뉴에서 **앱 설치** 또는 **홈 화면에 추가**, iPhone에서는 Safari의 **공유 → 홈 화면에 추가**를 선택합니다. 브라우저에 따라 메뉴 이름이 다를 수 있습니다.
 - 앱은 [매니페스트](public/manifest.webmanifest)로 일반·마스커블 아이콘과 세계 퀴즈, 오늘의 퀴즈, 정복 지도, 세계 전체 보기 바로가기를 제공합니다. iOS용 180px 아이콘도 포함합니다.
 - HTTPS 배포본에서 첫 캐시 저장을 마치면 기본 지도, 지구본, 검색과 퀴즈를 오프라인으로 이용할 수 있습니다. 국기는 DecompressionStream을 지원하는 브라우저에서 한 묶음으로 저장합니다. 사이트 데이터를 지우거나 저장 공간이 부족하면 재접속이 필요할 수 있습니다.
-- 서비스 워커는 이 프로젝트 경로에서만 동작합니다. 빌드별로 기본 파일과 최근에 본 역사 지도 12장, 사진·상세 국경 등 추가 자료 28개를 따로 저장합니다. EOX 타일은 서비스 워커에 저장하지 않습니다. 연결이 끊기면 로컬 지형과 기본 국경을 사용합니다.
+- 서비스 워커는 이 프로젝트 경로에서만 동작합니다. 빌드별로 기본 파일과 최근에 본 역사 지도 파일 12개, 사진·상세 국경 등 추가 자료 28개를 따로 저장합니다. EOX 타일은 서비스 워커에 저장하지 않습니다. 연결이 끊기면 로컬 지형과 기본 국경을 사용합니다.
 - 새 버전이 준비되면 퀴즈 밖에서 업데이트를 적용할 수 있습니다. 예전 버전이 계속 보이면 이 사이트의 모든 탭과 홈 화면 앱을 완전히 닫고 다시 엽니다.
 
 ## 실행과 배포
@@ -70,7 +76,7 @@ npm run preview
 - 배포용으로 국가·도시·국경 JSON과 국가별 경계 상자를 `data/atlas.pack`에 gzip으로 묶어 자바스크립트와 동시에 내려받습니다. 브라우저에서 압축을 풀 수 없을 때는 개별 JSON을 읽습니다. 국가별 도형은 화면에 들어올 때 처음 변환합니다.
 - 첫 화면에 주로 표시되는 한반도와 주변 지역은 Natural Earth II 원본에서 경도 87~155도, 위도 22~50도를 추출해 4,080×1,680 WebP 한 장으로 제공합니다. 확대하면 EOX 타일을 화면에 맞게 요청합니다.
 - 2D 지도를 끌 때는 화면보다 넓게 그려 둔 국경과 채색을 이동하고, 지구본은 GPU에 올린 지형을 재사용합니다. 이동 중에는 축약 국경을 사용합니다. 이동이 끝나면 화면에 걸친 국경을 그리며 선택 국가와 확대된 주변 국가의 고해상도 TopoJSON을 필요할 때만 받습니다. 최근 18개를 유지합니다.
-- 역사 지도는 현대의 국경과 지명이 섞이지 않게 로컬 지형을 사용합니다. 같은 구간에서 연도를 바꿀 때는 도형과 인접 관계를 재사용합니다.
+- 역사 지도는 현대의 국경과 지명이 섞이지 않게 로컬 지형을 사용합니다. 선택한 시기의 파일만 내려받고, 경계선을 공유하는 도형은 공통 선분을 한 번만 풉니다. 메모리에 최근 3개 파일과 최근 2개 연도의 국가 목록을 유지합니다. 연도를 넘길 때 같은 도형의 2D 경로와 지구본 벡터를 재사용합니다.
 - 3D는 WebGL 2로 지표면과 확대 타일을 함께 투영합니다. 지원하지 않는 환경에서는 Canvas로 그립니다. 기본 위성 사진은 4,096×2,048이며 화면과 메모리 여건에 따라 8,192×4,096까지 사용합니다.
 - 지형과 위성 타일은 화면 해상도와 확대율에 맞게 고릅니다. 한 화면 최대 64개, 동시 요청 5개, 메모리 캐시 96개로 제한합니다. 위성 사진의 촬영 연도, 지도 축척과 서비스 가용성에 따라 실제 보이는 선명도는 달라집니다.
 - [상세 경계 생성기](scripts/borders.mjs)는 Mapshaper 0.8.40 CLI가 있는 환경에서 `node scripts/borders.mjs 경로/ne_10m_admin_0_map_units.shp`로 실행합니다. 국경 파일과 [폰트](public/fonts/atlas-kr.woff2), [앱 아이콘](public/icons)은 저장소에 들어 있습니다. 새 한글을 추가했다면 fonttools[woff] 설치 후 `python scripts/subset-font.py`로 서체를 다시 만듭니다. 아이콘은 Inkscape와 ImageMagick이 있는 환경에서 `sh scripts/icons.sh`로 생성할 수 있습니다.
@@ -153,13 +159,16 @@ WHERE c.un_member = 1 AND c.region = '아시아' AND q.difficulty = '상';
 
 ### 시간과 국가의 연결
 
-기존 국가명 기반 테이블을 유지하고 SQLite 스키마 4에 연도별 조회를 추가했습니다. 기원전은 음수이고 0년은 없습니다. 양쪽 경계 연도를 포함합니다. `now`는 별도 현대 지도이며 연도는 비워 둡니다. 앱은 올해로 이동하면 이 현대 지도를 엽니다.
+SQLite 스키마 5는 국가명 기반 테이블을 유지하고 연도별로 화면에 그려지는 영역을 따로 조회할 수 있습니다. 기원전은 음수이고 0년은 없습니다. 양쪽 경계 연도를 포함합니다. `now`는 별도 현대 지도이며 연도는 비워 둡니다. 앱은 올해로 이동하면 이 현대 지도를 엽니다.
 
 | 테이블·뷰 | 역할 |
 | --- | --- |
 | `atlas_eras`, `atlas_year_ranges`, `atlas_calendar` | 시대와 해설, 지도별 적용 범위와 원본 시점, 연도별 지도 선택 |
 | `atlas_entities`, `atlas_versions` | 시점을 잇는 식별자와 현대 코드, 기준 시점별 이름·도형 ID·중심점·통치 세력 |
 | `atlas_footprints`, `atlas_changes` | 편집한 도형의 기본 이름과 특정 기간에 적용할 지역별 보정 |
+| `atlas_border_frames`, `atlas_border_events` | 화면에 쓰는 연도 구간과 파일, 사건 비교 시점·중심·범위·기준점 |
+| `atlas_border_shapes`, `atlas_border_spans` | 한 파일 안의 도형 번호와 그 도형이 적용되는 기간. 같은 도형이 다시 등장하면 적용 기간을 추가 |
+| `atlas_borders_by_year` | 해당 연도의 실제 표시 영역. `map_file` 안의 `frames[frame]`과 `variants[variant]`를 사용. `version`은 연결된 해설이 있는 경우의 기준 지도 ID |
 | `atlas_by_year` | 선택한 연도에 해당하는 이름·통치 세력·국가 식별자·중심지·본문을 합성하는 뷰 |
 | `atlas_events`, `atlas_terms` | 연도·관계 유형·설명이 있는 연결, 검색어와 주제별 도착 시점 |
 | `atlas_locations`, `atlas_regions`, `atlas_neighbors` | 위치가 겹치는 영역, 편집한 지역별 독서 경로, 같은 지도의 인접 관계 |
@@ -170,6 +179,11 @@ WHERE c.un_member = 1 AND c.region = '아시아' AND q.difficulty = '상';
 | `wdi_series` | 지역 코드, 지표와 관측 연도별 세계은행 수치. 누락값은 저장하지 않음 |
 
 ```sql
+SELECT year, name, code, map_file, frame, variant
+FROM atlas_borders_by_year
+WHERE year IN (474, 475) AND name IN ('고구려', '백제')
+ORDER BY year, name;
+
 SELECT year, name, entity, center_name, profile, context
 FROM atlas_by_year
 WHERE year IN (1391, 1392) AND version = 'H1400-115'
@@ -196,11 +210,14 @@ WHERE code = 'KOR' AND metric = 'population' ORDER BY year;
 1. [시점 목록](scripts/history/eras.json), [적용 기간](scripts/history/ranges.json)과 [명칭 사전](scripts/history/names.json)을 함께 관리합니다. 기간 행은 시작 연도, 기준 지도 연도, 필요한 경우 원본 연도 순서입니다. Python GDAL과 Mapshaper CLI가 있으면 `python scripts/history/prepare.py`로 동봉한 원본을 다시 변환합니다. 끝에 연도들을 지정하면 해당 지도만 만듭니다.
 2. [동일 항목 그룹](scripts/history/continuity.json), [관계](scripts/history/events.json), [주요 연도](scripts/history/moments.json), [지역별 경로](scripts/history/regions.json), [전쟁](scripts/history/wars.json), [출처](scripts/history/references.json)를 편집합니다. 국명이 같아도 연대와 통치 주체를 확인하고 계승 관계를 별도로 지정합니다. `python scripts/history/guide.py`로 연결과 검색 색인을 갱신합니다. [시대별 DB](scripts/temporal.ts)와 [연도별 조회](scripts/chronicle.ts)는 앱과 같은 자료를 사용합니다.
 3. 강줄기 참조 자료는 Natural Earth의 `ne_10m_rivers_lake_centerlines.zip`으로 `python scripts/history/rivers.py 파일경로`를 실행해 만듭니다. 경제·사회 추이는 `python scripts/trends.py 다운로드폴더`로 만듭니다. 원본 API 응답을 재사용하며 새로 내려받으려면 빈 폴더를 지정합니다.
-4. `python scripts/subset-font.py`와 `python scripts/serif.py NotoSerifKR.ttf`로 한글 글리프를 갱신합니다. `npm test`로 검색과 관계, 각 도형의 선택 지점, 수치·누락값, 퀴즈, DB 무결성을 검사하고 `npm run build`를 실행합니다.
+4. [Cliopatria 원본 ZIP](https://raw.githubusercontent.com/Seshat-Global-History-Databank/cliopatria/04b4e06bb4cce4f4834a057efbd23d4453619256/cliopatria.geojson.zip)을 내려받습니다. `npm ci` 후 Python 환경에 `shapely==2.2.0`을 설치하고 `python scripts/history/frontiers.py /경로/cliopatria.geojson.zip`을 실행합니다. [변환기](scripts/history/frontiers.py)는 원본 해시를 확인하고 연도별 영역을 정리합니다. 마지막에 400, 1600 등 기준 지도 연도를 붙여 일부만 다시 만들 수 있습니다. [명칭 사전](scripts/history/polities.json)의 순서는 추가 ID에 쓰이므로 새 항목을 맨 뒤에 넣습니다.
+5. `node scripts/history/index-borders.mjs`로 중복 선분을 제외한 국경 구간과 검색용 항목을 만듭니다. GitHub Pages 빌드는 저장소에 포함된 결과를 사용합니다.
+6. `python scripts/subset-font.py`와 `python scripts/serif.py NotoSerifKR.ttf`로 한글 글리프를 갱신합니다. `npm test`로 검색과 관계, 각 도형의 선택 지점, 수치·누락값, 퀴즈, DB 무결성을 검사하고 `npm run build`를 실행합니다.
 
 ## 데이터 출처
 
-- [André Ourednik 외, Historical Basemaps](https://github.com/aourednik/historical-basemaps/tree/2bc211ee968eef5706857a171e68c199ae47c80f)의 역사 지도를 선별·편집한 자료를 [GPL v3](public/history/COPYING.txt)로 제공합니다. [원본 54장](public/history/sources.zip)은 앱 실행 중 다운로드하지 않습니다. 개별 지도는 선택할 때 불러오고 메모리에 두 시점까지 보관합니다. 작은 지역의 위치 참고도는 동봉한 `public/detail`의 Natural Earth 지도를 사용합니다.
+- [André Ourednik 외, Historical Basemaps](https://github.com/aourednik/historical-basemaps/tree/2bc211ee968eef5706857a171e68c199ae47c80f)의 역사 지도를 선별·편집한 자료를 [GPL v3](public/history/COPYING.txt)로 제공합니다. [원본 54장](public/history/sources.zip)은 앱 실행 중 다운로드하지 않습니다. 작은 지역의 위치 참고도는 동봉한 `public/detail`의 Natural Earth 지도를 사용합니다.
+- James S. Bennett 외, Seshat Global History Databank의 [Cliopatria](https://github.com/Seshat-Global-History-Databank/cliopatria/tree/04b4e06bb4cce4f4834a057efbd23d4453619256) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), [논문](https://doi.org/10.1038/s41597-025-04516-9)). 국명을 한국어로 편집하고, 중첩을 정리하고, 경계를 단순화한 뒤 사건별 적용 연도와 추정 영역을 보정해 기본도와 결합했습니다. [수정 내역과 자료 해석](public/history/README.txt)
 - 옛 나라와 전쟁의 **사료와 참고 자료**에서 『삼국사기』, 『사기』, 헤로도토스의 『역사』, 비문, 조약, 박물관·유적 자료와 현대 연구 해설을 확인할 수 있습니다. 해설은 한국어로 요약했고 사료의 연대와 지명에는 이견이 있을 수 있습니다.
 - 역사적 사건을 더 찾아볼 수 있는 자료로 [우리역사넷](https://contents.history.go.kr/), [한국민족문화대백과사전](https://encykorea.aks.ac.kr/), [UN 회원국 이력](https://www.un.org/en/about-us/member-states)을 안내합니다. 사건의 유형과 연결은 편집상의 분류입니다.
 - [국제기구·협의체 목록](src/data/organizations.ts)은 G7, G20, EU, NATO, OECD, ASEAN, APEC의 국가·경제권을 선별한 정적 목록입니다. 개별 기구의 회원 정보는 앱의 자료 출처 화면에서 확인할 수 있습니다.

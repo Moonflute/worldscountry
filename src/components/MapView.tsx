@@ -8,7 +8,8 @@ import { Flag } from "./Flag";
 import { useDismiss } from "./useDismiss";
 
 import { sitesAt, warRegion, type War, type WarSite } from "../data/war";
-import { dateLabel, referenceFor } from "../data/history";
+import type { ComparisonView } from "../data/border-time";
+import { dateLabel, referenceFor, mapTag } from "../data/history";
 import { Thematic, North } from "./MapLegend";
 import { paint, historicalColors, type Indicator } from "../data/indicators";
 
@@ -17,6 +18,7 @@ interface MapProps {
   quiz?: boolean;
   obscured?: boolean;
   conquered?: ReadonlySet<string>;
+  comparison?: ComparisonView;
   region?: RegionView;
   locked?: boolean;
   atlas: AtlasData;
@@ -49,6 +51,7 @@ export function MapView({
   obscured = false,
   conquered,
   region: quizRegion,
+  comparison,
   locked = false,
 }: MapProps) {
   const planet = useRef<HTMLCanvasElement>(null);
@@ -70,7 +73,10 @@ export function MapView({
   const [mode, setMode] = useState<Mode>("map");
   const [options, setPrefs] = useState(defaults);
   const [satellite, setSatellite] = useState({ map: false, globe: true });
-  const [events, showEvents] = useState(true);
+  const [standardPins, setStandardPins] = useState(true);
+  const [comparePins, setComparePins] = useState(false);
+  const events = comparison ? comparePins : standardPins;
+  const showEvents = comparison ? setComparePins : setStandardPins;
   const conflicts = atlas.conflicts;
   const era = atlas.year ? referenceFor(atlas.year) : undefined;
   const onWar = (w: War, s?: WarSite) => {
@@ -78,7 +84,7 @@ export function MapView({
     chooseWar(w, s);
   };
   useEffect(() => {
-    if (war) showEvents(true);
+    if (war) setStandardPins(true);
   }, [war, site]);
   const sites = useMemo(() => {
     if (!atlas.year || !conflicts?.length) return [];
@@ -91,18 +97,18 @@ export function MapView({
     [war, sites, site, quizRegion],
   );
   const [theme, setTheme] = useState<Indicator | "">("");
-  const fills = useMemo(
-    () =>
-      atlas.year
-        ? historicalColors(atlas.catalog.countries)
-        : reader && theme
-          ? paint(atlas.catalog.countries, theme)
-          : undefined,
-    [atlas, theme, reader],
-  );
+  const fills = useMemo(() => {
+    if (atlas.year) {
+      const colors = historicalColors(atlas.countriesByArea);
+      if (comparison) colors.set(comparison.owner.code, comparison.earlier ? "#e79550" : "#23a796");
+      return colors;
+    }
+    return reader && theme ? paint(atlas.catalog.countries, theme) : undefined;
+  }, [atlas, theme, reader, comparison]);
   // The dialog backdrop needs only the lightweight vector overview.
   const prefs = {
     ...options,
+    comparison,
     terrain: !obscured && (!!atlas.year || (options.terrain && !conquered && !fills)),
     fills,
     reader,
@@ -227,16 +233,27 @@ export function MapView({
       )}
       {reader && atlas.year && era && (
         <>
+          {comparison && (
+            <button
+              className={"compare-note" + (comparison.earlier ? " earlier" : "")}
+              onClick={() => choose(comparison.owner)}
+              aria-live="polite"
+            >
+              <small>{comparison.title}</small>
+              {comparison.year >= 2014 && <small>우크라이나 영토 내 통제 범위 추정</small>}
+              <span>
+                <i /> {comparison.place} <b>{comparison.owner.name}</b>
+              </span>
+            </button>
+          )}
           <button className="period-tag" title="연도 선택" onClick={openHistory}>
             {dateLabel(atlas.year)}
             <span>
               {country?.period?.locator
                 ? "위치 참고"
-                : era.year !== atlas.year
-                  ? dateLabel(era.year) + " 기준"
-                  : era.year === era.sourceYear
-                    ? "복원도"
-                    : "재구성"}
+                : country?.period?.unmapped
+                  ? "해설 보기"
+                  : mapTag(atlas.year, atlas.mapYear)}
             </span>
           </button>
           {!!conflicts?.length && (
@@ -365,7 +382,7 @@ export function MapView({
         </button>
         {atlas.year && (
           <a href="./history/README.txt" target="_blank" rel="noreferrer" className="attribution">
-            © A. Ourednik
+            Seshat · A. Ourednik
           </a>
         )}
         {prefs.terrain && !atlas.year && (

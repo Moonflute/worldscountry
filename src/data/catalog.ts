@@ -10,6 +10,10 @@ export interface Statistic {
 
 export interface Period {
   mapYear?: number;
+  /** 0 base map, 1 dated territory, 2 base clipped to the dated layer. */
+  source?: 0 | 1 | 2;
+  supplemental?: boolean;
+  unmapped?: boolean;
   /** A small modern land outline added solely to locate the historical entry. */
   locator?: string;
   guide?: string;

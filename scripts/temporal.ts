@@ -1,3 +1,4 @@
+import { borderIndex } from "./border-db.ts";
 import { readFileSync } from "node:fs";
 import type { DatabaseSync } from "node:sqlite";
 import { neighbors } from "topojson-client";
@@ -143,6 +144,7 @@ export function temporal(db: DatabaseSync, countries: CountryDatabase) {
   }
   for (const event of guide.events) addEvent.run(...event);
   chronicle(db);
+  borderIndex(db);
   const addStat = db.prepare("INSERT INTO wdi_series VALUES(?,?,?,?)");
   const { years, series } = read<{
     years: number[];

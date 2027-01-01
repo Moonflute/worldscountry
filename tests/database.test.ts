@@ -32,7 +32,30 @@ test("SQLite export supports lookup, joins, and GDP quizzes without external fil
         .get()?.difficulty,
       "하",
     );
-    assert.equal(db.prepare("PRAGMA user_version").get()?.user_version, 4);
+    assert.equal(db.prepare("PRAGMA user_version").get()?.user_version, 5);
+    assert.ok(Number(db.prepare("SELECT COUNT(*) n FROM atlas_border_frames").get()?.n) > 550);
+    assert.equal(
+      db
+        .prepare(
+          "SELECT count(*) n FROM atlas_calendar c WHERE 1<>(SELECT count(*) FROM atlas_border_frames f WHERE c.year BETWEEN f.from_year AND f.to_year AND c.era=f.era)",
+        )
+        .get()?.n,
+      0,
+    );
+    const territory = db.prepare(
+      "SELECT map_file,variant,name,version FROM atlas_borders_by_year WHERE year=? AND name=?",
+    );
+    const earlier = territory.get(474, "고구려")!;
+    const later = territory.get(475, "고구려")!;
+    assert.equal(earlier.map_file, "history/borders/400.json");
+    assert.equal(earlier.version, later.version);
+    assert.notEqual(earlier.variant, later.variant);
+    assert.ok(territory.get(1807, "바르샤바 공국"));
+    assert.equal(territory.get(1795, "폴란드 리투아니아 연방"), undefined);
+    assert.equal(
+      db.prepare("SELECT place FROM atlas_border_events WHERE id='hanseong'").get()?.place,
+      "한성",
+    );
     assert.equal(db.prepare("SELECT COUNT(*) n FROM atlas_eras").get()?.n, 67);
     assert.equal(
       db.prepare("SELECT COUNT(*) n FROM atlas_versions WHERE era='now' AND profile IS NOT NULL").get()

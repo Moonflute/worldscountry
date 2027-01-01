@@ -27,7 +27,10 @@ export function Entry({ country: c, borders, clear, saved, toggle, compact, chil
   };
   const start = useRef<number | undefined>(undefined);
   const photo = Object.hasOwn(photos, c.code);
-  const path = useMemo(() => (photo ? null : silhouette(borders, c)), [c, borders, photo]);
+  const path = useMemo(
+    () => (photo || c.period?.unmapped ? null : silhouette(borders, c)),
+    [c, borders, photo],
+  );
   const title = c.name.length > 12 ? "long" : c.name.length > 7 ? "medium" : "";
   return (
     <aside

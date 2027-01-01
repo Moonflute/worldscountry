@@ -11,6 +11,9 @@ import {
   referenceFor,
   validYear,
 } from "../data/history";
+import { borderYears, comparisons, coverage } from "../data/border-time";
+import { normalize } from "../data/catalog";
+import changesIndex from "../../scripts/history/border-terms.json";
 import { activeWars, sidesAt, wars, type War } from "../data/chronicle";
 import { warResults } from "../data/war-search";
 import { getPlaces, type PlaceIndex } from "../data/guide";
@@ -18,6 +21,7 @@ import type { Catalog } from "../data/catalog";
 import type { Travel } from "./useReader";
 import "./epochs.css";
 
+const sides: Record<string, string[]> = changesIndex;
 const groups = [
   ["고대 문명", -501],
   ["고대 국가와 제국", 499],
@@ -25,9 +29,85 @@ const groups = [
   ["근세와 근대", 1899],
   ["20세기 이후", Infinity],
 ] as const;
-const tabs = ["시대별 지도", "지역별 옛 나라", "주요 전쟁"] as const;
+const tabs = ["시대별 지도", "국경 변화", "지역별 옛 나라", "주요 전쟁"] as const;
 export type EpochTab = (typeof tabs)[number];
 
+function Changes({ year, pick, catalog }: { year?: number; pick: Travel; catalog: Catalog }) {
+  const [query, setQuery] = useState("");
+  const [area, setArea] = useState("");
+  const term = normalize(query);
+  const list = comparisons.filter((c) => {
+    if (area && c.area !== area) return false;
+    if (!term) return true;
+    const [from, to, id] = sides[c.id];
+    const current = catalog.byCode.get(id);
+    return [
+      dateLabel(c.year),
+      c.title,
+      c.area,
+      c.place,
+      from,
+      to,
+      current?.name,
+      current?.english,
+      ...(current?.aliases ?? []),
+      ...(id === "KOR" || id === "PRK" ? ["한국", "한반도"] : []),
+    ].some((word) => word && normalize(word).includes(term));
+  });
+  const nearest = year
+    ? list.toSorted((a, b) => Math.abs(a.year - year) - Math.abs(b.year - year)).slice(0, 3)
+    : [];
+  const item = (event: (typeof comparisons)[number]) => (
+    <button key={event.id} onClick={() => pick(event.year, { compare: event.id })}>
+      <time>{dateLabel(event.year)}</time>
+      <span>
+        <b>{event.title}</b>
+        <small>
+          {event.area} · {sides[event.id][0]} → {sides[event.id][1]}
+        </small>
+      </span>
+      <ChevronRight size={17} />
+    </button>
+  );
+  return (
+    <div className="war-list borders-list">
+      <p>
+        사건을 고른 뒤 두 연도를 번갈아 눌러 보세요. 같은 지점의 영토와 통치 세력을 표시합니다. 전시
+        점령지는 대략적인 범위입니다.
+      </p>
+      <div className="filter-border">
+        <div className="war-search">
+          <Search size={16} />
+          <input
+            type="search"
+            value={query}
+            placeholder="나라, 사건, 연도 검색"
+            aria-label="국경 변화 검색"
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
+        <select aria-label="국경 변화 지역" value={area} onChange={(e) => setArea(e.target.value)}>
+          <option value="">모든 지역</option>
+          {Array.from(new Set(comparisons.map((c) => c.area))).map((t) => (
+            <option key={t}>{t}</option>
+          ))}
+        </select>
+      </div>
+      {nearest.length > 0 && !query && (
+        <>
+          <h3>선택한 해와 가까운 사건</h3>
+          {nearest.map(item)}
+        </>
+      )}
+      <h3>
+        {term ? "검색 결과" : "연대순"}
+        <small>{list.length}건</small>
+      </h3>
+      {list.map(item)}
+      {!list.length && <p>검색 결과가 없습니다.</p>}
+    </div>
+  );
+}
 function ByPlace({
   catalog,
   year,
@@ -175,12 +255,15 @@ export default function EpochDialog({
   change: Travel;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [expanded, setExpanded] = useState<number>();
   const [tab, setTab] = useState<EpochTab>(initial);
   const [bc, setBC] = useState(!!year && year < 0);
   const [number, setNumber] = useState(year ? String(Math.abs(year)) : "");
   const chosen = Number(number) * (bc ? -1 : 1);
   const ok = validYear(chosen);
   const ref = ok ? referenceFor(chosen) : undefined;
+  const selectedInterval =
+    ok && chosen !== lastYear ? borderYears.findLast((y) => y <= chosen) : undefined;
   const preview = ok ? chosen : (year ?? lastYear);
   const pick: Travel = (value, options) => {
     dialog.current?.close();
@@ -268,8 +351,8 @@ export default function EpochDialog({
               "현재의 국가와 지역을 표시합니다."
             ) : ref ? (
               <>
-                <b>{dateLabel(chosen)}</b> · {dateLabel(ref.year)}{" "}
-                {ref.year === ref.sourceYear ? "복원도" : "재구성 지도"}에 지역별 변화를 반영합니다.
+                <b>{dateLabel(chosen)}</b> · {coverage(chosen)} 국경 자료와 해당 연도의 해설을
+                표시합니다.
               </>
             ) : number ? (
               "기원전 3000년부터 올해까지 입력해 주세요. 0년은 없습니다."
@@ -285,39 +368,66 @@ export default function EpochDialog({
             </button>
           ))}
         </div>
-        {tab === "지역별 옛 나라" ? (
+        {tab === "국경 변화" ? (
+          <Changes year={ok ? chosen : year} pick={pick} catalog={catalog} />
+        ) : tab === "지역별 옛 나라" ? (
           <ByPlace {...{ year, catalog, place, pick }} />
         ) : tab === "주요 전쟁" ? (
           <WarIndex year={ok ? chosen : year} pick={pick} />
         ) : (
           <>
             <p>
-              각 지도의 적용 기간입니다. 지역별 국명과 사건은 선택한 해에 맞춰 표시하며, 경계는 기준
-              연도의 추정 범위입니다.
+              국경선이 바뀌는 시기를 기준으로 {borderYears.length.toLocaleString("ko-KR")}개 구간을
+              나눴습니다. 아래에서 대표 연도를 고르거나{" "}
+              <button className="border-link" onClick={() => setTab("국경 변화")}>
+                국경 변화
+              </button>
+              에서 주요 사건 전후를 비교해 보세요.
             </p>
-            {groups.map(([title, until], i) => (
-              <section key={title}>
-                <h3>{title}</h3>
-                <div>
-                  {eras
-                    .filter((e) => e.year > (groups[i - 1]?.[1] ?? -Infinity) && e.year <= until)
-                    .map((e) => (
-                      <button
-                        key={e.year}
-                        aria-pressed={e.year === (ref?.year ?? year)}
-                        onClick={() => pick(e.year)}
-                      >
-                        <b>{dateLabel(e.year)}</b>
-                        {e.title}
-                        <small>
-                          {interval(e.from, e.to)}
-                          {e.sourceYear !== e.year && " · 재구성"}
-                        </small>
-                      </button>
-                    ))}
-                </div>
-              </section>
-            ))}
+            {groups.map(([title, until], i) => {
+              const start = groups[i - 1]?.[1] ?? -Infinity;
+              const dates = borderYears.filter((y) => y > start && y <= until);
+              const all = expanded === i;
+              return (
+                <section key={title}>
+                  <h3 className="period-head">
+                    {title}
+                    <button aria-expanded={all} onClick={() => setExpanded(all ? undefined : i)}>
+                      {all ? "대표 연도 보기" : "전체 " + dates.length + "개 구간"}
+                    </button>
+                  </h3>
+                  {all ? (
+                    <div className="period-intervals">
+                      {dates.map((date) => (
+                        <button
+                          key={date}
+                          aria-pressed={date === selectedInterval}
+                          onClick={() => pick(date)}
+                        >
+                          {coverage(date)}
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <div>
+                      {eras
+                        .filter((e) => e.year > start && e.year <= until)
+                        .map((e) => (
+                          <button
+                            key={e.year}
+                            aria-pressed={e.year === (ref?.year ?? year)}
+                            onClick={() => pick(e.year)}
+                          >
+                            <b>{dateLabel(e.year)}</b>
+                            {e.title}
+                            <small>{coverage(e.year)} 국경</small>
+                          </button>
+                        ))}
+                    </div>
+                  )}
+                </section>
+              );
+            })}
           </>
         )}
       </article>

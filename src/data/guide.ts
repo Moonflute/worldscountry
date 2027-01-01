@@ -58,8 +58,12 @@ export function getGuide() {
     }));
 }
 export function getReferences() {
-  return (find ??= Promise.all([read<HistoricalRow[]>("find"), import("./dictionary.ts")])
-    .then(([items, { historicalSearch }]) => historicalSearch(items))
+  return (find ??= Promise.all([
+    read<HistoricalRow[]>("find"),
+    import("./dictionary.ts"),
+    read<HistoricalRow[]>("frontier-names"),
+  ])
+    .then(([items, { historicalSearch }, extra]) => historicalSearch([...items, ...extra]))
     .catch((e) => {
       find = undefined;
       throw e;

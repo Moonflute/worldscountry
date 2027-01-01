@@ -10,11 +10,19 @@ import {
   lastYear,
   type Year,
 } from "../data/history";
+import type { ComparisonView } from "../data/border-time";
 import type { AtlasData } from "../data/load";
 import type { Country } from "../data/catalog";
 import { sitesAt, type War, type WarSite } from "../data/war";
 
-export type Destination = { war?: string; site?: string; code?: string; hash?: string; place?: string };
+export type Destination = {
+  compare?: string;
+  war?: string;
+  site?: string;
+  code?: string;
+  hash?: string;
+  place?: string;
+};
 export type Travel = (year?: Year, options?: Destination) => void;
 
 // Keep one geographic reference while switching centuries. A present-day
@@ -27,6 +35,7 @@ export function useReader(modern: AtlasData) {
         modern.catalog.byCode.get("KOR"));
   const [view, setView] = useState(modern);
   const [country, setCountry] = useState(route);
+  const [comparison, setComparison] = useState<ComparisonView>();
   const [war, setWar] = useState<War>();
   const [site, setSite] = useState<WarSite>();
   const reading = useRef(!!country);
@@ -37,7 +46,14 @@ export function useReader(modern: AtlasData) {
   const anchor = useRef(country);
   const selected = useRef(country);
   const apply = useCallback(
-    (book: AtlasData, c?: Country, push = true, battle?: War, point?: WarSite) => {
+    (
+      book: AtlasData,
+      c?: Country,
+      push = true,
+      battle?: War,
+      point?: WarSite,
+      compare?: ComparisonView,
+    ) => {
       controller.current?.abort();
       setLoading(undefined);
       setError("");
@@ -46,11 +62,12 @@ export function useReader(modern: AtlasData) {
       setView(book);
       setCountry(c);
       setWar(battle);
+      setComparison(compare);
       setSite(point);
       setFocusId((n) => n + 1);
-      const hash = readerHash(book.year, c, battle?.id, point?.label);
+      const hash = readerHash(book.year, c, battle?.id, point?.label, compare?.id);
       if (push && location.hash !== hash) history.pushState(null, "", hash);
-      if (battle) return;
+      if (battle || compare) return;
       if (!c?.period) anchor.current = c;
       else if (
         !c.period.links.includes(anchor.current?.code ?? "") &&
@@ -61,7 +78,7 @@ export function useReader(modern: AtlasData) {
     [modern],
   );
   const travel = useCallback(
-    async (year?: Year, { war, site, code, hash, place }: Destination = {}) => {
+    async (year?: Year, { war, site, code, hash, place, compare }: Destination = {}) => {
       if (!year || (year === lastYear && !code && !war))
         return apply(modern, hash?.endsWith("-world") ? undefined : anchor.current, !hash);
       controller.current?.abort();
@@ -70,9 +87,14 @@ export function useReader(modern: AtlasData) {
       setLoading(year);
       setError("");
       try {
-        const { fetchEra } = await import("../data/load-era");
+        const [{ fetchEra }, events] = await Promise.all([
+          import("../data/load-era"),
+          compare ? import("../data/border-time") : undefined,
+        ]);
         const next = await fetchEra(year, modern, req.signal);
         if (req.signal.aborted) return;
+        const comparison = compare && events?.compareView(next, compare);
+        if (comparison) return apply(next, undefined, !hash, undefined, undefined, comparison);
         const battle = next.conflicts?.find((w) => w.id === war);
         if (battle)
           return apply(
@@ -112,6 +134,7 @@ export function useReader(modern: AtlasData) {
       if (year)
         void travel(year, {
           hash,
+          compare: hash.match(/-border-([a-z0-9-]+)$/)?.[1],
           war: conflictId(hash),
           site: siteLabel(hash),
           code: countryId(hash),
@@ -147,6 +170,7 @@ export function useReader(modern: AtlasData) {
     travel,
     war,
     chooseWar,
+    comparison,
     site,
     loading,
     error,

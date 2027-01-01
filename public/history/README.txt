@@ -3,11 +3,24 @@ Copyright André Ourednik and contributors
 https://github.com/aourednik/historical-basemaps/tree/2bc211ee968eef5706857a171e68c199ae47c80f
 GNU General Public License v3. See COPYING.txt. No warranty.
 
-World Atlas, 2026–2027 adaptation. The historical map data is distributed
-under the same GPL v3. The 54 unmodified upstream GeoJSON layers and
+World Atlas, 2026–2027 adaptation. The Historical Basemaps adaptation
+is distributed under the same GPL v3. The 54 unmodified upstream GeoJSON layers and
 upstream license are available in sources.zip. Korean labels, the dated
 catalog and the editable conversion scripts are available at
 https://github.com/Moonflute/worldscountry/tree/main/scripts/history
+
+Time-dependent borders also incorporate Cliopatria, Seshat Global History
+Databank. James S. Bennett, Erin Mutch, Andrew Tollefson, Ed Chalstrey,
+Majid Benam, Enrico Cioni, Jenny Reddish, Jakob Zsambok, Jill Levine,
+C. Justin Cook, Pieter Francois, Daniel Hoyer and Peter Turchin.
+https://doi.org/10.1038/s41597-025-04516-9
+https://github.com/Seshat-Global-History-Databank/cliopatria/tree/04b4e06bb4cce4f4834a057efbd23d4453619256
+The Cliopatria input is licensed under Creative Commons Attribution 4.0:
+https://creativecommons.org/licenses/by/4.0/
+Changes include Korean labels, selection of polity data, alignment of
+regional sample dates, removal of overlapping aggregates, repolygonization,
+simplification, quantization, and combination with the background maps
+and editorial estimates. No endorsement by the authors is implied.
 
 Each signed-year .json file contains a TopoJSON map, feature records and
 map label coordinates. Negative years represent BCE, with no year zero.
@@ -20,17 +33,49 @@ educational reconstructions. Different sources can disagree.
 
 Annual navigation and coverage
 
-The 66 reference maps cover intervals listed in scripts/history/ranges.json.
-Each row gives the first year inclusive, reference map year and, where
-needed, the main upstream year used for a composite map. The next row
-starts a new interval. The atlas can change names, administrations,
-profiles, historical links and events within an interval. A year selected
-in the reader is distinct from the date of the underlying geometry.
-Boundary changes may therefore precede or lag events by many years.
-Original shape IDs remain stable. For the date-specific display, use the
-app or the atlas_by_year view in data/countries.sqlite.
+The old signed-year files remain the 66 background maps and reading
+catalogs. The interactive reader uses history/borders/<year>.json. Each
+file holds multiple frames with a shared table of delta-encoded arcs.
+See scripts/history/ranges.json for file boundaries and steps.json for
+worldwide linework changes. A change in one place begins a new interval.
+The reader holds a regional sample until a new estimate is available.
+An annual selection does not imply independent evidence for every year.
 
-Selected editorial changes
+The compiled atlas has 592 frames. Comparing decoded segments without
+regard to winding, IDs or names gives 579 consecutive intervals and 578
+distinct sets of linework. Use atlas_borders_by_year in countries.sqlite
+for the displayed geometry and atlas_by_year for background profiles.
+Source flags 0, 1 and 2 indicate a background, dated or edited territory,
+and a clipped background, respectively. Keep the original version ID for
+citing background entries. Entries without a separate outline in the
+selected year are retained for reading only.
+
+The 165 before/after comparisons use the same point, viewport and dated
+outlines on both sides. The color highlights the whole territory at the
+point. It is not a measure of land gained. Successions can retain intact
+boundaries. Editorial assumptions and sample substitutions are in
+scripts/history/frontiers.py. The data are not legal or cadastral maps.
+
+* The initial Silla and Baekje dates follow traditional chronologies.
+  The Jinhan and Mahan footprints are regional proxies. The 551 lower
+  Han valley is a schematic allocation between neighboring samples.
+* Occupations are temporary control estimates. Examples include the
+  invasions of Korea in 1592 and 1597, the retreat in 1593 and withdrawal
+  in December 1598, and the European campaigns of 1939, 1941 and 1944.
+  These are selected phases, not annual averages or exact front lines.
+* In Korea 1950 depicts early September near the Nakdong perimeter.
+  In 1951 and 1952 the 38th parallel is a prewar reference only. Compare
+  that reference with the armistice line in 1953. The Sinai on the
+  1967-1981 maps does not reproduce the stages of withdrawal.
+* Ukraine uses the international boundary on the underlying atlas.
+  Separate areas within it illustrate occupation of Crimea from 2014,
+  indicative control in the Donbas from 2015, and an approximate end of
+  2022 snapshot in the south and east. This reference is carried forward
+  for later historical years. It is not a live map or a transfer of title.
+  See UN General Assembly resolutions 68/262 and ES-11/4 and the war
+  references in scripts/history/references.json.
+
+Selected editorial changes to the background maps
 
 * The 3000 BCE Yellow River region is a schematic illustration around
   the middle and lower river. The Indus area at that date represents

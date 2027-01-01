@@ -33,9 +33,21 @@ export function Sources({ country, close }: { country?: Country; close: () => vo
           <a href="https://github.com/aourednik/historical-basemaps" target="_blank" rel="noreferrer">
             André Ourednik 외, Historical Basemaps
           </a>
-          를 한국어로 편집했습니다. 연도를 바꾸면 해당 시기의 복원도 위에 국명과 해설, 전쟁을
-          표시합니다. 여러 해가 한 지도를 공유합니다. 옛 나라 정보에서 지도 기준 연도와 적용 기간을
-          확인할 수 있습니다.
+          와{" "}
+          <a
+            href="https://github.com/Seshat-Global-History-Databank/cliopatria"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Seshat Global History Databank, Cliopatria
+          </a>{" "}
+          (
+          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
+            CC BY 4.0
+          </a>
+          )를 한국어로 옮기고, 경계 단순화와 중첩 정리, 사건별 연대 조정 및 일부 영역 보정을 거쳐
+          결합했습니다. 각 시기의 대표 경계는 다음 변화까지 이어집니다. 전시의 점령·통제 구역과 법적
+          영토는 다를 수 있습니다. 우크라이나의 경우 2022년 말까지의 대표 구도만 표시합니다.
         </p>
         <p>
           영역은 국가·속령·문화권의 대략적인 분포입니다. 빈 곳도 사람이 살던 땅일 수 있습니다. 황허

@@ -1,5 +1,6 @@
 import { geoGraticule10, geoOrthographic, geoPath } from "d3-geo";
 import type { Coordinates, Country } from "../data/catalog";
+import type { ComparisonView } from "../data/border-time";
 import type { AtlasData } from "../data/load";
 import { Borders, outlineOf } from "./borders";
 import { visibleExtent } from "./tiles";
@@ -15,6 +16,7 @@ const captured = "#079d80",
   otherLand = "#aebfc0";
 
 export interface MapPreferences {
+  comparison?: ComparisonView;
   conquered?: ReadonlySet<string>;
   obscured?: boolean;
   fills?: ReadonlyMap<string, string>;
@@ -56,7 +58,7 @@ export class Renderer {
     if (this.atlas === atlas) return false;
     if (!this.borders.reuse(atlas)) {
       this.borders.dispose();
-      this.borders = new Borders(atlas, update);
+      this.borders = new Borders(atlas, update, this.borders);
       this.flatLayer = undefined;
     }
     this.rivers = undefined;
@@ -232,6 +234,8 @@ export class Renderer {
         prefs.satellite ? "satellite" : "terrain",
         prefs.grid,
         !!this.atlas.year,
+        this.atlas.year ? this.borders : undefined,
+        prefs.fills,
       );
     const r = c.scale;
     const projection = geoOrthographic()
@@ -267,7 +271,9 @@ export class Renderer {
     ctx.lineWidth = moving ? 1 / ctx.getTransform().a : 0.95;
     if (moving) ctx.lineJoin = "bevel";
     ctx.strokeStyle = prefs.conquered || prefs.fills ? "#678a88" : "rgba(255,255,245,.88)";
-    if (prefs.terrain && !prefs.fills) {
+    if (gpu === "political") {
+      // The globe texture already includes the current fills and outlines.
+    } else if (prefs.terrain && !prefs.fills) {
       this.borders.trace(ctx, c, f, shapes, moving);
       ctx.stroke();
     } else if (prefs.conquered || prefs.fills) {
@@ -376,6 +382,21 @@ export class Renderer {
     );
     this.names = prefs.names || this.pins.length ? this.controls.slice() : [];
     if (this.pins.length) positionSites(this.pins, this.project, f, this.names, p, this.lateral);
+    if (prefs.comparison) {
+      const { point, owner, earlier } = prefs.comparison;
+      const xy = this.project(point);
+      if (xy) {
+        const [x, y] = xy;
+        this.names.push({ x, y, w: 16, h: 16, country: owner });
+        ctx.beginPath();
+        ctx.arc(x, y, 5, 0, 2 * Math.PI);
+        ctx.fillStyle = earlier ? "#a8481d" : "#005e56";
+        ctx.fill();
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    }
     if (prefs.conquered?.size) {
       // Keep small islands and city-states visible at world scale.
       const radius = Math.min(3.4, 1.8 + density * 0.4);
