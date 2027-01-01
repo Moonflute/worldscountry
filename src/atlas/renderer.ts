@@ -1,4 +1,5 @@
 import { geoGraticule10, geoOrthographic, geoPath } from "d3-geo";
+import type { Feature } from "geojson";
 import type { Coordinates, Country } from "../data/catalog";
 import type { ComparisonView } from "../data/border-time";
 import type { AtlasData } from "../data/load";
@@ -16,6 +17,7 @@ const captured = "#079d80",
   otherLand = "#aebfc0";
 
 export interface MapPreferences {
+  playing?: boolean;
   comparison?: ComparisonView;
   conquered?: ReadonlySet<string>;
   obscured?: boolean;
@@ -33,6 +35,7 @@ export class Renderer {
   private atlas: AtlasData;
   private borders: Borders;
   private flatLayer?: FlatLayer;
+  private projected?: { camera: Camera; frame: Frame; paths: WeakMap<Feature, Path2D> };
   private light?: HTMLCanvasElement;
   private rivers?: Path2D;
   private ctx: CanvasRenderingContext2D;
@@ -59,7 +62,9 @@ export class Renderer {
     if (!this.borders.reuse(atlas)) {
       this.borders.dispose();
       this.borders = new Borders(atlas, update, this.borders);
-      this.flatLayer = undefined;
+      // Repaint into the existing buffer instead of allocating a new
+      // full-resolution canvas at every historical border change.
+      this.flatLayer?.invalidate();
     }
     this.rivers = undefined;
     this.atlas = atlas;
@@ -132,6 +137,7 @@ export class Renderer {
     moving: boolean,
   ) {
     const ctx = this.ctx;
+    this.projected = undefined;
     const dx = longitudeScale(c),
       dy = c.scale;
     this.borders.prepare(visibleExtent(c, f, "map"), active?.code, moving, dy);
@@ -190,10 +196,17 @@ export class Renderer {
             ctx.fill(areas);
           }
           const stroke = prefs.fills && dy < 5 ? Math.max(0.42, dy / 5) : 1;
-          ctx.lineWidth = ((prefs.reader ? 2.25 : 1.95) * stroke) / dy;
-          ctx.strokeStyle = satellite ? "#16302d99" : "#ffffffe8";
-          ctx.stroke(areas);
-          ctx.lineWidth = (0.9 * stroke) / dy;
+          // On a rapidly changing overview, stroke the exact geometry once.
+          // Thick double strokes on tens of thousands of tiny coastline
+          // segments dominate raster time. Restore the casing on pause.
+          const overview = this.atlas.year && prefs.playing && dy < 16;
+          if (!overview) {
+            ctx.lineWidth = ((prefs.reader ? 2.25 : 1.95) * stroke) / dy;
+            ctx.strokeStyle = satellite ? "#16302d99" : "#ffffffe8";
+            ctx.stroke(areas);
+          }
+          const line = (0.9 * stroke) / dy;
+          ctx.lineWidth = overview ? Math.min(line, 0.98 / Math.abs(ctx.getTransform().d)) : line;
           ctx.strokeStyle = satellite ? "#fcfff8e5" : prefs.reader ? "#646454" : "#677f79";
           ctx.stroke(areas);
           if (prefs.grid) {
@@ -240,7 +253,8 @@ export class Renderer {
         prefs.satellite ? "satellite" : "terrain",
         prefs.grid,
         !!this.atlas.year,
-        this.atlas.year ? this.borders : undefined,
+        // The extra 2K drag texture is useful only once the year is stable.
+        this.atlas.year && !prefs.playing ? this.borders : undefined,
         prefs.fills,
       );
     const r = c.scale;
@@ -274,6 +288,20 @@ export class Renderer {
       ctx.fillRect(0, 0, f.width, f.height);
     }
     const path = geoPath(projection, ctx);
+    // Each book shares identical features across revisions. Reproject only
+    // edited shapes while the camera is still. Weak keys let old books go.
+    const prior = this.projected;
+    if (!prefs.playing || moving || !this.atlas.year) this.projected = undefined;
+    else if (prior?.camera !== c || prior.frame.width !== f.width || prior.frame.height !== f.height)
+      this.projected = { camera: c, frame: f, paths: new WeakMap() };
+    const paths = this.projected?.paths;
+    function projected(shape: Feature) {
+      const cached = paths?.get(shape);
+      if (cached) return cached;
+      const result = outlineOf(shape, projection);
+      paths?.set(shape, result);
+      return result;
+    }
     ctx.lineWidth = moving ? 1 / ctx.getTransform().a : 0.95;
     if (moving) ctx.lineJoin = "bevel";
     ctx.strokeStyle = prefs.conquered || prefs.fills ? "#678a88" : "rgba(255,255,245,.88)";
@@ -298,16 +326,22 @@ export class Renderer {
         group.push(shape);
       }
       groups.forEach((group, color) => {
-        if (moving && r < 2000) this.borders.trace(ctx, c, f, group, moving, path);
+        let combined: Path2D | undefined;
+        if (paths) {
+          combined = new Path2D();
+          for (const s of group) combined.addPath(projected(s.data));
+        } else if (moving && r < 2000) this.borders.trace(ctx, c, f, group, moving, path);
         else {
           ctx.beginPath();
           for (const s of group) path(s.data);
         }
         ctx.fillStyle = color;
         if (this.atlas.year) ctx.globalAlpha = 0.61;
-        ctx.fill();
+        if (combined) ctx.fill(combined);
+        else ctx.fill();
         ctx.globalAlpha = 1;
-        ctx.stroke();
+        if (combined) ctx.stroke(combined);
+        else ctx.stroke();
       });
     } else {
       if (moving && r < 2000) this.borders.trace(ctx, c, f, shapes, moving, path);
@@ -334,8 +368,7 @@ export class Renderer {
     ctx.drawImage(this.light, f.x - size, f.y - size, size * 2, size * 2);
 
     const shape = active && this.borders.get(active.code)?.data;
-    if (shape && active)
-      this.emphasize(ctx, outlineOf(shape, projection), 1, r * rad, active.areaKm2, f, prefs);
+    if (shape && active) this.emphasize(ctx, projected(shape), 1, r * rad, active.areaKm2, f, prefs);
     if (this.atlas.rivers && r * rad >= 7) this.water(ctx, outlineOf(this.atlas.rivers, projection), 1);
   }
 

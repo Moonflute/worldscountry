@@ -17,6 +17,14 @@ export class Terrain {
   private update: () => void;
   private abort = new AbortController();
   private regionalFailed = false;
+  private still?: {
+    camera: Camera;
+    frame: Frame;
+    ratio: number;
+    grid: boolean;
+    base: Texture;
+    detail: Patch[];
+  };
   private ink?: { fills: ReadonlyMap<string, string>; base: Texture; ready: boolean; timer: number };
   private clearInk() {
     if (!this.ink) return;
@@ -49,9 +57,11 @@ export class Terrain {
   };
   private lost = (e: Event) => {
     e.preventDefault();
+    this.still = undefined;
     this.update();
   };
   private restored = () => {
+    this.still = undefined;
     this.clearInk();
     this.gpu = undefined;
     this.update();
@@ -123,6 +133,7 @@ export class Terrain {
   }
 
   drawMap(ctx: Context, f: Frame, c: Camera, moving: boolean, layer: Layer, localOnly = false) {
+    this.still = undefined;
     this.clearInk();
     if (!this.planet.hidden) this.planet.hidden = true;
     const dx = longitudeScale(c),
@@ -246,15 +257,36 @@ export class Terrain {
     }
     if (moving && this.ink && !this.ink.ready) this.clearInk();
     const useInk = !!(eligible && moving && this.ink?.ready);
+    // Historical borders live on the separate vector canvas. Keep the last
+    // terrain frame until the projection or a visible relief tile changes.
+    const prior = this.still;
+    const reuse =
+      localOnly &&
+      !moving &&
+      prior?.camera === c &&
+      prior.frame.width === f.width &&
+      prior.frame.height === f.height &&
+      prior.ratio === ratio &&
+      prior.grid === grid &&
+      prior.base === current &&
+      prior.detail.length === detail.length &&
+      detail.every(
+        ({ texture, tile }, i) =>
+          prior.detail[i].texture === texture && prior.detail[i].tile.key === tile.key,
+      );
+    if (reuse && !this.planet.hidden) return "terrain";
+    this.still =
+      localOnly && !moving ? { camera: c, frame: f, ratio, grid, base: current, detail } : undefined;
     if (this.gpu?.draw(c, f, ratio, current, detail, moving, grid, useInk)) {
       if (this.planet.hidden) this.planet.hidden = false;
       return useInk ? "political" : "terrain";
     }
     this.planet.hidden = true;
-    this.softwareGlobe(ctx, f, c, moving, current, detail);
+    this.softwareGlobe(ctx, f, c, moving, current, detail, reuse);
     return false;
   }
   hide() {
+    this.still = undefined;
     this.clearInk();
     this.planet.hidden = true;
     this.tiles.visible([], "terrain", false);
@@ -281,6 +313,7 @@ export class Terrain {
     moving: boolean,
     base: Texture,
     detail: Patch[],
+    reuse: boolean,
   ) {
     const radius = c.scale,
       { x, y, width, height } = f;
@@ -288,6 +321,10 @@ export class Terrain {
       top = Math.max(0, y - radius);
     const sw = Math.min(width, x + radius) - left,
       sh = Math.min(height, y + radius) - top;
+    if (reuse && this.surface) {
+      ctx.drawImage(this.surface.canvas, left, top, sw, sh);
+      return;
+    }
     const quality = Math.min(devicePixelRatio, 2, Math.sqrt((moving ? 85000 : 3000000) / (sw * sh)));
     const cols = Math.ceil(sw * quality),
       rows = Math.ceil(sh * quality);

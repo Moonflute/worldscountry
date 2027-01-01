@@ -69,6 +69,7 @@ function reusable(last: Style, next: Style, zoom: number) {
     last.frame.width === next.frame.width &&
     last.frame.height === next.frame.height &&
     a.reader === b.reader &&
+    a.playing === b.playing &&
     a.fills === b.fills &&
     a.conquered === b.conquered &&
     a.terrain === b.terrain &&
@@ -83,6 +84,10 @@ function reusable(last: Style, next: Style, zoom: number) {
 export class FlatLayer {
   private buffer = document.createElement("canvas");
   private last?: { region: Region; style: Style };
+
+  invalidate() {
+    this.last = undefined;
+  }
 
   draw(
     ctx: CanvasRenderingContext2D,

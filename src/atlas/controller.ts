@@ -8,6 +8,7 @@ import {
   maxScale,
   minScale,
   rad,
+  reproject,
   viewFor,
   viewForRegion,
   type RegionView,
@@ -78,7 +79,8 @@ export class Controller {
       const next = this.measure();
       if (next.width === this.frame.width && next.height === this.frame.height) return;
       this.frame = next;
-      this.reset(false);
+      if (this.selection.prefs.playing) this.refresh();
+      else this.reset(false);
     });
     this.observer.observe(canvas);
     canvas.addEventListener("wheel", this.wheel, { passive: false });
@@ -165,6 +167,15 @@ export class Controller {
 
   update(atlas: AtlasData, selection: Selection, refocus: boolean) {
     const switched = this.renderer.setAtlas(atlas, this.refresh);
+    // Only explicit navigation requests a new focus. Carry the *live* camera
+    // through automatic steps, even on leaving a comparison, losing a country
+    // or reaching today's map (when playback has already stopped).
+    const advancing =
+      switched &&
+      !refocus &&
+      this.selection.prefs.reader &&
+      selection.prefs.reader &&
+      this.selection.mode === selection.mode;
     // Preserve a manually panned overview or close-up between calendar years.
     // The relief, GPU textures and projection live as long as the map canvas.
     const keepCamera =
@@ -181,15 +192,22 @@ export class Controller {
       !switched &&
       !selection.quiz &&
       selection.mode === this.selection.mode;
+    const switchProjection = this.selection.mode !== selection.mode;
     const changedMode =
-      this.selection.mode !== selection.mode ||
+      switchProjection ||
       this.selection.quiz !== selection.quiz ||
       this.selection.prefs.obscured !== selection.prefs.obscured ||
       !!this.selection.prefs.conquered !== !!selection.prefs.conquered ||
       this.selection.region !== selection.region;
     this.selection = selection;
     this.frame = this.measure();
-    if (!leavingComparison && (changedMode || (!keepCamera && (changedCountry || refocus))))
+    if (switchProjection && selection.prefs.playing)
+      return this.moveTo(reproject(this.camera, selection.mode, this.frame), 0);
+    if (
+      !advancing &&
+      !leavingComparison &&
+      (changedMode || (!keepCamera && (changedCountry || refocus)))
+    )
       this.reset(!changedMode && !switched);
     else this.refresh();
   }

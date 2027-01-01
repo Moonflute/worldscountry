@@ -82,12 +82,13 @@ export class Borders {
   private requests = new Map<string, AbortController>();
   private failures = new Map<string, number>();
   private update: () => void;
-  private hitTest = document.createElement("canvas").getContext("2d")!;
+  private hitTest: CanvasRenderingContext2D;
   private displayed: Map<string, Shape>;
   private lastFlat?: { shapes: Shape[]; path: Path2D };
   constructor(atlas: AtlasData, update: () => void, previous?: Borders) {
     this.atlas = atlas;
     this.update = update;
+    this.hitTest = previous?.hitTest ?? document.createElement("canvas").getContext("2d")!;
     // Reuse decoded paths and globe vectors only for identical shapes in
     // the same arc table. Do not retain old renderers or unrelated books.
     const reuse = previous?.atlas.borders.arcs === atlas.borders.arcs ? previous.base : undefined;

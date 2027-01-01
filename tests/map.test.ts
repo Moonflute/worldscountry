@@ -11,6 +11,7 @@ import {
   longitudeScale,
   maxScale,
   minScale,
+  reproject,
   viewFor,
   wrap,
   type Camera,
@@ -203,4 +204,16 @@ test("local map cache reuse crosses the date line and stops before exposing empt
   assert.ok(!covers(region, { ...c, lon: -120 }, f));
   assert.ok(!covers(region, { ...c, lat: 35 }, f));
   assert.ok(!covers(region, { ...c, scale: 16 }, f));
+});
+
+test("playback keeps a panned close-up through projection switches and respects zoom limits", () => {
+  const viewport = frame(970, 640, false);
+  const camera = { lon: 127.14, lat: 37.51, scale: 82 };
+  const globe = reproject(camera, "globe", viewport);
+  assert.equal(globe.lon, camera.lon);
+  assert.equal(globe.lat, camera.lat);
+  assert.ok(Math.abs((globe.scale * Math.PI) / 180 - camera.scale) < 1e-10);
+  assert.deepEqual(reproject(globe, "map", viewport), camera);
+  assert.equal(reproject({ ...camera, scale: 80000 }, "globe", viewport).scale, maxScale("globe"));
+  assert.equal(reproject({ ...camera, scale: 1 }, "map", viewport).scale, minScale("map", viewport));
 });

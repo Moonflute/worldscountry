@@ -2319,3 +2319,308 @@ header:not(.playing-header) nav {
     padding-left: 3px;
   }
 }
+
+/* Keep the transport still as the date changes width or a comparison ends. */
+.timeline {
+  container-type: inline-size;
+}
+.time-player {
+  display: flex;
+  flex: none;
+  height: 41px;
+  margin-right: 4px;
+  border-radius: 6px;
+  background: var(--navy);
+  color: white;
+}
+.play-toggle {
+  width: 41px;
+  border-radius: 6px 0 0 6px;
+}
+.play-toggle:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+.time-speed {
+  display: flex;
+  position: relative;
+}
+.time-speed::before {
+  content: "";
+  position: absolute;
+  top: 25%;
+  bottom: 25%;
+  border-left: 1px solid #ffffff45;
+}
+.time-speed select {
+  cursor: pointer;
+  appearance: none;
+  width: 60px;
+  border: 0;
+  border-radius: 0 6px 6px 0;
+  background: transparent;
+  color: inherit;
+  padding: 0 16px 0 0;
+  text-align: center;
+  text-align-last: center;
+  font: 700 14px var(--urban);
+  font-variant-numeric: tabular-nums;
+}
+.time-speed option {
+  background: white;
+  color: var(--navy);
+}
+.time-speed svg {
+  position: absolute;
+  top: calc(50% - 6.5px);
+  right: 7px;
+  color: #edcf9d;
+  pointer-events: none;
+}
+.play-toggle:hover,
+.time-speed select:hover {
+  background: #28516d;
+}
+.time-player :focus-visible {
+  outline: 2px solid #eeb46e;
+  outline-offset: -3px;
+}
+.historic .time-title {
+  justify-content: space-between;
+  min-width: 152px;
+  font-variant-numeric: tabular-nums;
+}
+@container (max-width: 650px) {
+  .time-player {
+    height: 38px;
+  }
+  .play-toggle {
+    width: 36px;
+  }
+  .time-speed select {
+    width: 51px;
+    font-size: 13px;
+    padding-right: 12px;
+  }
+  .time-speed svg {
+    right: 4px;
+  }
+  .timeline .time-title svg:first-child,
+  .compare-open span {
+    display: none;
+  }
+  .timeline .time-title {
+    font-size: 13px;
+    min-width: 0;
+    padding: 0 6px;
+    gap: 2px;
+    height: 36px;
+  }
+  .timeline .time-step {
+    height: 36px;
+    width: 30px;
+  }
+  .year-tools {
+    margin: 0;
+  }
+  .compare-open {
+    width: 36px;
+    margin: 0;
+  }
+  .compare-open svg {
+    display: block;
+    width: 18px;
+    height: 18px;
+  }
+  .back-present {
+    padding: 0 8px;
+    font-size: 13px;
+  }
+  .compare-switch button {
+    padding-inline: 7px;
+  }
+}
+@container (max-width: 432px) {
+  .historic .years {
+    display: none;
+  }
+  .back-present {
+    margin-left: auto;
+  }
+  .compare-title small {
+    display: none;
+  }
+  .compare-title {
+    justify-content: center;
+  }
+}
+@container (max-width: 356px) {
+  .time-player {
+    margin-right: 0;
+  }
+  .time-speed select {
+    width: 46px;
+    font-size: 12px;
+  }
+  .time-speed svg {
+    right: 1px;
+  }
+  .timeline .time-title {
+    font-size: 12px;
+    padding: 0 3px;
+  }
+  .timeline .time-step {
+    width: 26px;
+  }
+  .compare-open {
+    width: 28px;
+  }
+  .back-present {
+    font-size: 12px;
+    padding: 0 5px;
+  }
+  .compare-switch button {
+    padding-inline: 4px;
+  }
+}
+/* A full-width strip remains scrollable on phones. Reserve the same height
+   at the present and on historical maps so playback never resizes the canvas. */
+@media (max-width: 540px) and (min-height: 640px) {
+  .reader {
+    --rail: 88px;
+  }
+  .timeline {
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 0;
+    padding: 5px 7px 0;
+    justify-content: space-between;
+  }
+  .historic .years,
+  .timeline .years {
+    order: 1;
+    display: flex;
+    flex: 1 0 100%;
+  }
+  .years button {
+    height: 41px;
+    padding-top: 14px;
+  }
+  .years button:before {
+    top: 11px;
+  }
+  .years button:after {
+    top: 8px;
+  }
+  .back-present {
+    margin-left: 0;
+  }
+  .compare-title {
+    order: 1;
+    flex: 1 0 100%;
+    justify-content: center;
+  }
+  .compare-title span,
+  .timeline:not(.comparing) .compare-open span {
+    display: block;
+  }
+  .timeline:not(.comparing) .compare-open {
+    width: auto;
+    min-width: 36px;
+  }
+  .timeline:not(.comparing) .compare-open svg,
+  .compare-title small {
+    display: none;
+  }
+}
+@media (max-width: 380px) and (min-height: 640px) {
+  .historic .timeline:not(.comparing) .compare-open span {
+    display: none;
+  }
+  .historic .timeline:not(.comparing) .compare-open svg {
+    display: block;
+  }
+}
+
+.reader .period-entry .period-heading {
+  padding: 35px var(--panel-pad) 26px;
+  background: var(--navy);
+  color: white;
+}
+.period-heading button {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #ffffff50;
+  border-radius: 50%;
+}
+.period-heading strong {
+  display: block;
+  padding-right: 30px;
+  color: #efd4a5;
+  font-size: 15px;
+}
+.reader .period-entry h1 {
+  margin: 12px 0 0;
+  word-break: keep-all;
+  text-wrap: balance;
+  font-size: 26px;
+  line-height: 1.35;
+}
+.period-body {
+  padding: 0 var(--panel-pad) 24px;
+  line-height: 1.75;
+  font-size: 15px;
+  color: #33475a;
+  word-break: keep-all;
+}
+.period-body h2 {
+  margin: 24px 0 6px;
+  border-top: 1px solid var(--rule);
+  padding-top: 17px;
+  font-size: 16px;
+  color: var(--navy);
+}
+.period-body h2:first-child {
+  border: 0;
+  padding-top: 0;
+}
+@media (max-width: 740px) {
+  .reader .period-entry {
+    background: var(--navy);
+    display: flex;
+    align-items: center;
+  }
+  .reader .period-entry .period-heading {
+    padding: 4px 52px 4px 18px;
+  }
+  .reader .period-entry h1 {
+    font-size: 20px;
+    margin-top: 5px;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  .period-heading strong {
+    font-size: 13px;
+    padding: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .period-heading {
+    min-width: 0;
+  }
+  .period-body {
+    display: none;
+  }
+}
+@media (max-width: 740px) and (max-height: 490px) {
+  .reader .period-entry h1 {
+    font-size: 16px;
+    -webkit-line-clamp: 1;
+  }
+}

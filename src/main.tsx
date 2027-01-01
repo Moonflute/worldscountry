@@ -25,6 +25,7 @@ import { regionViews } from "./quiz/regions";
 const EpochDialog = lazy(() => import("./components/EpochDialog"));
 const ConflictPanel = lazy(() => import("./components/ConflictPanel"));
 const HistoryPanel = lazy(() => import("./components/HistoryPanel"));
+const PeriodEntry = lazy(() => import("./components/PeriodEntry"));
 const loadQuiz = () => import("./quiz/Quiz").then((module) => ({ default: module.Quiz }));
 const initialQuiz = quizPage() ? loadQuiz() : undefined;
 const Quiz = lazy(() => initialQuiz ?? loadQuiz());
@@ -71,14 +72,20 @@ function App({ atlas }: { atlas: AtlasData }) {
     war,
     site,
     comparison,
+    periodEntry,
+    playback,
     chooseWar,
     stop,
     refocus,
     place,
   } = useReader(atlas);
-  const [epoch, openEpoch] = useState<EpochTab | undefined>(() =>
+  const [epoch, setEpoch] = useState<EpochTab | undefined>(() =>
     location.pathname.endsWith("/history.html") && !location.hash ? "시대별 지도" : undefined,
   );
+  function openEpoch(tab?: EpochTab) {
+    playback.pause();
+    setEpoch(tab);
+  }
   const openHistory = () => openEpoch("시대별 지도");
   const [quiz, setQuiz] = useState<QuizPage | undefined>(quizPage);
   const [conquered, setConquered] = useState(() => readConquest(catalog));
@@ -149,7 +156,7 @@ function App({ atlas }: { atlas: AtlasData }) {
 
   useEffect(() => {
     const pop = () => {
-      openEpoch(undefined);
+      setEpoch(undefined);
       const page = quizPage();
       setQuiz(page);
       inspect(undefined);
@@ -184,7 +191,10 @@ function App({ atlas }: { atlas: AtlasData }) {
       </div>
     );
   const clear = () => choose();
-  const showSources = () => setSources(true);
+  const showSources = () => {
+    playback.pause();
+    setSources(true);
+  };
   return (
     <>
       {quiz ? (
@@ -215,7 +225,8 @@ function App({ atlas }: { atlas: AtlasData }) {
         </header>
       ) : (
         <Header
-          key={year ?? "present"}
+          key={focusId}
+          pause={playback.playing ? playback.pause : undefined}
           openQuiz={openQuiz}
           openHistory={openHistory}
           choose={choose}
@@ -234,7 +245,9 @@ function App({ atlas }: { atlas: AtlasData }) {
               ? "conquest"
               : quiz
                 ? ""
-                : "reader" + (country || war ? " has-entry" : "") + (year ? " historic" : "")
+                : "reader" +
+                  (country || war || periodEntry ? " has-entry" : "") +
+                  (year ? " historic" : "")
         }
       >
         <MapView
@@ -244,6 +257,7 @@ function App({ atlas }: { atlas: AtlasData }) {
           site={quiz ? undefined : site}
           atlas={quiz ? atlas : view}
           reader={!quiz}
+          playing={playback.playing}
           country={quiz ? (mapQuiz && answered ? activeQuestion.target : undefined) : country}
           quiz={mapQuiz}
           obscured={!!quiz && !conquest && !mapQuiz}
@@ -265,6 +279,7 @@ function App({ atlas }: { atlas: AtlasData }) {
         )}
         {!quiz && (
           <Timeline
+            playback={playback}
             year={year}
             change={travel}
             loading={loading}
@@ -298,7 +313,12 @@ function App({ atlas }: { atlas: AtlasData }) {
             />
           </Suspense>
         )}
-        {!quiz && country?.period && (
+        {!quiz && periodEntry && (
+          <Suspense fallback={null}>
+            <PeriodEntry view={view} clear={clear} />
+          </Suspense>
+        )}
+        {!quiz && !periodEntry && country?.period && (
           <Suspense fallback={null}>
             <HistoryPanel
               catalog={view.catalog}
@@ -333,7 +353,9 @@ function App({ atlas }: { atlas: AtlasData }) {
             neighbors={catalog.neighbors(country)}
           />
         )}
-        <UpdateNotice paused={!!quiz || !!epoch || sources || !!loading || temporary} />
+        <UpdateNotice
+          paused={!!quiz || !!epoch || sources || !!loading || playback.playing || temporary}
+        />
         {temporary && !quiz && (
           <button className="notice" onClick={() => setTemporary(false)}>
             브라우저 설정으로 이 탭에서만 저장됩니다. ×

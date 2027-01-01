@@ -15,6 +15,7 @@ import { paint, historicalColors, type Indicator } from "../data/indicators";
 
 interface MapProps {
   reader: boolean;
+  playing: boolean;
   quiz?: boolean;
   obscured?: boolean;
   conquered?: ReadonlySet<string>;
@@ -47,6 +48,7 @@ export function MapView({
   openHistory,
   openWars,
   reader,
+  playing,
   quiz = false,
   obscured = false,
   conquered,
@@ -108,6 +110,7 @@ export function MapView({
   // The dialog backdrop needs only the lightweight vector overview.
   const prefs = {
     ...options,
+    playing,
     comparison,
     terrain: !obscured && (!!atlas.year || (options.terrain && !conquered && !fills)),
     fills,
@@ -160,6 +163,7 @@ export function MapView({
     conquered,
     obscured,
     reader,
+    playing,
     fills,
     open,
     events,

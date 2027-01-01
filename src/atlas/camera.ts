@@ -49,6 +49,13 @@ export function longitudeScale(c: Camera) {
 // Fitting a country and manual zoom must agree about the upper limit.
 export const maxScale = (mode: Mode) => (mode === "globe" ? 4_000_000 : 80_000);
 
+// Match the north/south scale at the center when changing projections.
+// The map uses pixels per degree, the orthographic globe pixels per radian.
+export function reproject(camera: Camera, target: Mode, f: Frame): Camera {
+  const scale = target === "globe" ? camera.scale / rad : camera.scale * rad;
+  return { ...camera, scale: clamp(scale, minScale(target, f), maxScale(target)) };
+}
+
 // Invert the map's varying standard parallel only when fitting a selection.
 function scaleForLongitude(pixels: number) {
   if (pixels <= 4) return pixels;

@@ -8,6 +8,7 @@ import { Flag } from "./Flag";
 import { useDismiss } from "./useDismiss";
 
 interface HeaderProps {
+  pause?: () => void;
   catalog: Catalog;
   home: () => void;
   year?: number;
@@ -235,7 +236,7 @@ export function Header(props: HeaderProps) {
   }
 
   return (
-    <header>
+    <header onFocusCapture={props.pause} onPointerDownCapture={props.pause}>
       <button className="brand" aria-label="World Atlas 홈" onClick={props.home}>
         <svg
           viewBox="0 0 40 40"
