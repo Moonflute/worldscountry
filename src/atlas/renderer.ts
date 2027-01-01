@@ -71,6 +71,12 @@ export class Renderer {
     this.borders.dispose();
   }
 
+  // Selection should work even when the country is off-screen. A detail
+  // download must not change the target scale on a subsequent reset.
+  selectionOutline(code: string) {
+    return this.borders.get(code, "base")?.data.geometry;
+  }
+
   pick(x: number, y: number) {
     const label = this.names.find((b) => Math.abs(b.x - x) < b.w / 2 && Math.abs(b.y - y) < b.h / 2);
     if (label?.country) return label.country;
@@ -370,15 +376,14 @@ export class Renderer {
     this.lateral = !!(
       active &&
       p &&
-      mode === "map" &&
       active.name.length <= 5 &&
       (prefs.reader || !(f.width <= 740 && f.height < 710 && f.height > 550)) &&
       (Math.sqrt(active.areaKm2) * density) / 111 < 150 &&
       p[0] +
         (prefs.reader && f.width <= 740
-          ? f.width * 0.12 + active.name.length * 13 + 44
+          ? f.width * (f.width <= 365 ? 0.08 : 0.12) + active.name.length * 13 + 51
           : Math.min(f.width * 0.17, 84) + active.name.length * 16 + 53) <
-        f.width
+        f.width - (f.width <= 740 ? 52 : 72)
     );
     this.names = prefs.names || this.pins.length ? this.controls.slice() : [];
     if (this.pins.length) positionSites(this.pins, this.project, f, this.names, p, this.lateral);

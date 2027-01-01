@@ -140,14 +140,14 @@ export class Terrain {
           : null) ?? this.asset("preview");
     ctx.fillStyle = satellite ? "#0f294e" : "#c3e1ea";
     ctx.fillRect(0, 0, f.width, f.height);
-    // The Korean landing view fits inside a single full-resolution Natural
-    // Earth raster. Avoid a burst of 50+ third-party requests on startup.
+    // The closer Korean landing view still fits the local 60 px/degree
+    // relief. Use it up to roughly 2x magnification before requesting tiles.
     const regional =
       !satellite &&
       !this.regionalFailed &&
       dy >= 12 &&
-      dy <= 55 &&
-      dy * Math.min(devicePixelRatio, 2, Math.max(1, 900 / f.width)) <= 65 &&
+      dy <= 110 &&
+      dy * Math.min(devicePixelRatio, 2, Math.max(1, 900 / f.width)) <= 130 &&
       c.lon - (f.x - f.width + f.availableWidth) / dx >= 87 &&
       c.lon + (f.width - f.x) / dx <= 155 &&
       c.lat + f.y / dy <= 50 &&

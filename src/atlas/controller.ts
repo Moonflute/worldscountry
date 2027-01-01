@@ -5,6 +5,7 @@ import {
   frame,
   globeZoom,
   longitudeScale,
+  maxScale,
   minScale,
   rad,
   viewFor,
@@ -72,10 +73,7 @@ export class Controller {
     this.selection = selection;
     this.renderer = new Renderer(canvas, planet, atlas, this.refresh);
     this.frame = this.measure();
-    this.camera =
-      selection.region && !selection.country
-        ? viewForRegion(selection.mode, this.frame, selection.region)
-        : viewFor(selection.mode, this.frame, selection.country);
+    this.camera = this.destination();
     this.observer = new ResizeObserver(() => {
       const next = this.measure();
       if (next.width === this.frame.width && next.height === this.frame.height) return;
@@ -196,26 +194,22 @@ export class Controller {
     else this.refresh();
   }
 
-  reset(animate = true, world = false) {
-    const { mode, country } = this.selection;
-    const region = this.selection.region;
-    const to =
-      region && !country && !world
-        ? viewForRegion(mode, this.frame, region)
-        : viewFor(mode, this.frame, world ? undefined : country);
-    if (this.selection.quiz && !world) {
-      if (!region && !country && mode === "map" && this.frame.height > this.frame.width) {
-        to.scale = Math.max(to.scale, this.frame.height / 196);
-        to.lat = 9;
-      }
-      if (country && mode === "globe") {
-        const size = Math.sqrt(country.areaKm2) / 111;
-        to.scale = Math.max(
-          to.scale,
-          (Math.min(this.frame.width, this.frame.height) * 0.22) / (size * rad),
-        );
-      }
+  private destination(world = false) {
+    const { mode, country, region, quiz } = this.selection;
+    if (world) return viewFor(mode, this.frame);
+    if (country)
+      return viewFor(mode, this.frame, country, this.renderer.selectionOutline(country.code));
+    if (region) return viewForRegion(mode, this.frame, region);
+    const to = viewFor(mode, this.frame);
+    if (quiz && mode === "map" && this.frame.height > this.frame.width) {
+      to.scale = Math.max(to.scale, this.frame.height / 196);
+      to.lat = 9;
     }
+    return to;
+  }
+
+  reset(animate = true, world = false) {
+    const to = this.destination(world);
     this.moveTo(to, animate ? 600 : 0);
   }
 
@@ -277,7 +271,7 @@ export class Controller {
     const c = animate && this.animation?.duration === 190 ? this.animation.to : this.camera;
     const to = {
       ...c,
-      scale: clamp(c.scale * factor, minScale(mode, f), mode === "globe" ? 700000 : 24000),
+      scale: clamp(c.scale * factor, minScale(mode, f), maxScale(mode)),
     };
     if (mode === "map") {
       to.lon = wrap(c.lon + (x - f.x) * (1 / longitudeScale(c) - 1 / longitudeScale(to)));

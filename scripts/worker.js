@@ -11,6 +11,19 @@ const offlineFlags = typeof DecompressionStream === "function";
 const assets = offlineFlags ? [...files, pack, "data/atlas.pack"] : [...files, ...sources];
 const paths = new Set(assets);
 
+// Early releases have no update prompt. They continue to serve their own
+// index.html even on reload while any tab is open. The first release with
+// the prompt also introduced history/places.json in the offline shell.
+async function hasLegacyShell() {
+  for (const id of await caches.keys()) {
+    if (!id.startsWith(prefix) || id === shell || id.slice(prefix.length).includes(":")) continue;
+    const old = await caches.open(id);
+    if ((await old.match(url("index.html"))) && !(await old.match(url("history/places.json"))))
+      return true;
+  }
+  return false;
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
@@ -18,6 +31,8 @@ self.addEventListener("install", (event) => {
       // On an update revalidate fixed filenames alongside the hashed JS.
       const policy = self.registration.active ? "reload" : "default";
       await cache.addAll(assets.map((path) => new Request(url(path), { cache: policy })));
+      // Only migrate clients without the prompt. No open page is reloaded.
+      if (self.registration.active && (await hasLegacyShell())) await self.skipWaiting();
     })(),
   );
 });

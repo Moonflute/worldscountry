@@ -5,7 +5,17 @@ import { feature } from "topojson-client";
 import { geoContains, geoOrthographic } from "d3-geo";
 import { createCatalog } from "../src/data/catalog.ts";
 import { flatRegion, covers } from "../src/atlas/flat.ts";
-import { frame, globeZoom, viewFor, minScale, type Camera } from "../src/atlas/camera.ts";
+import {
+  frame,
+  globeZoom,
+  longitudeScale,
+  maxScale,
+  minScale,
+  viewFor,
+  wrap,
+  type Camera,
+} from "../src/atlas/camera.ts";
+import type { Borders } from "../src/data/load.ts";
 import { visibleExtent, tileURL, tilePlan, parentTile } from "../src/atlas/tiles.ts";
 
 test("all focus points stay on land at full border resolution", () => {
@@ -17,6 +27,87 @@ test("all focus points stay on land at full border resolution", () => {
     assert.ok(geoContains(f, c.center), c.code);
   }
 });
+
+test("country views fit the selected outline around the pin on both projections", () => {
+  const { countries } = createCatalog(JSON.parse(readFileSync("public/data/countries.json", "utf8")));
+  const top: Borders = JSON.parse(readFileSync("public/data/boundaries.json", "utf8"));
+  const outlines = new Map(feature(top, top.objects.countries).features.map((g) => [g.id, g.geometry]));
+  for (const [w, h] of [
+    [938, 848],
+    [390, 572],
+    [320, 329],
+    [1060, 460],
+  ]) {
+    const f = frame(w, h, false);
+    for (const mode of ["map", "globe"] as const) {
+      const world = viewFor(mode, f);
+      if (mode === "globe") assert.ok(world.scale * 2 < Math.min(w, h));
+      for (const country of countries) {
+        const outline = outlines.get(country.code)!;
+        const c = viewFor(mode, f, country, outline);
+        const key = [country.code, w, h, mode].join(" ");
+        assert.ok(c.scale >= minScale(mode, f) && c.scale <= maxScale(mode), key);
+        assert.deepEqual([c.lon, c.lat], country.center);
+        if (!["LUX", "KOR", "USA", "CHL", "CHN", "RUS", "SGP", "VAT"].includes(country.code)) continue;
+        assert.ok(c.scale > world.scale, key);
+        const projection = geoOrthographic().translate([0, 0]).rotate([-c.lon, -c.lat]).scale(c.scale);
+        const project = ([lon, lat]: number[]) =>
+          mode === "map"
+            ? [wrap(lon - c.lon) * longitudeScale(c), (lat - c.lat) * c.scale]
+            : projection([lon, lat])!;
+        const polygons =
+          outline.type === "Polygon"
+            ? [outline.coordinates]
+            : outline.type === "MultiPolygon"
+              ? outline.coordinates
+              : [];
+        const mainland = polygons.find((coordinates) =>
+          geoContains({ type: "Polygon", coordinates }, country.center),
+        )!;
+        const points = mainland[0].map(project);
+        const x = Math.max(...points.map((p) => Math.abs(p[0])));
+        const y = Math.max(...points.map((p) => Math.abs(p[1])));
+        assert.ok(x <= w * 0.4 && y <= h * 0.4, key + " clipped");
+        if (country.code === "VAT") assert.ok(Math.max(x, y) > 28, key);
+        else assert.ok(Math.max(x / w, y / h) >= 0.22, key + " too distant");
+        if (country.code === "LUX") {
+          const height = Math.max(...points.map((p) => p[1])) - Math.min(...points.map((p) => p[1]));
+          assert.ok(height > h * 0.49 && height < h * 0.76, key);
+          assert.ok(viewFor(mode, f, country).scale > world.scale * 30, key + " fallback");
+        }
+      }
+    }
+  }
+});
+
+test("detached islands do not zoom out a date-line selection", () => {
+  const { byCode } = createCatalog(JSON.parse(readFileSync("public/data/countries.json", "utf8")));
+  const selected = { ...byCode.get("FJI")!, center: [179.9, -17] as [number, number] };
+  const f = frame(390, 572, false);
+  const island = [
+    [
+      [179.6, -17.3],
+      [179.6, -16.7],
+      [-179.6, -17],
+      [179.6, -17.3],
+    ],
+  ];
+  const remote = [
+    [
+      [70, 0],
+      [70, 1],
+      [71, 0],
+      [70, 0],
+    ],
+  ];
+  for (const mode of ["map", "globe"] as const) {
+    const one = viewFor(mode, f, selected, { type: "Polygon", coordinates: island });
+    const both = viewFor(mode, f, selected, { type: "MultiPolygon", coordinates: [remote, island] });
+    assert.deepEqual(one, both);
+    assert.ok(both.scale > viewFor(mode, f).scale * 50);
+  }
+});
+
 test("WGS84 tile edges and parents wrap correctly across the date line", () => {
   const tiles = tilePlan({ west: 178, east: 183, north: 1, south: -1 }, 94, "satellite");
   assert.ok(tiles.length > 2 && tiles.length <= 64);
@@ -35,7 +126,7 @@ test("zoom chooses bounded detail and only the visible hemisphere", () => {
   assert.equal(visibleExtent(c, f, "globe"), null);
   assert.equal(visibleExtent({ ...c, lat: 88, scale: 2500 }, f, "globe"), null);
   for (const mode of ["map", "globe"] as const) {
-    for (const scale of [3000, 24000, 700000]) {
+    for (const scale of [3000, 24000, 700000, maxScale(mode)]) {
       const extent = visibleExtent({ ...c, scale }, f, mode)!;
       assert.ok(
         extent.west <= c.lon && c.lon <= extent.east && extent.north >= c.lat && extent.south <= c.lat,
@@ -76,7 +167,6 @@ test("manifest shortcuts and install icons stay within the Pages project", () =>
   }
 });
 
-
 test("flat cache covers the viewport and remains bounded at the poles and date line", () => {
   for (const [w, h] of [
     [320, 568],
@@ -92,7 +182,7 @@ test("flat cache covers the viewport and remains bounded at the poles and date l
     for (const lon of [-180, -170, 0, 127, 179.5]) {
       for (const lat of [-89, -30, 0, 52, 89]) {
         assert.ok(covers(global, { ...world, lon, lat }, f));
-        for (const scale of [minScale("map", f), 10, 35, 1000, 24000]) {
+        for (const scale of [minScale("map", f), 10, 35, 1000, 24000, maxScale("map")]) {
           const c = { lon, lat, scale };
           for (const moving of [true, false]) {
             const region = flatRegion(c, f, 3, moving);

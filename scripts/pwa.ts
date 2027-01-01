@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { geoPath, geoArea } from "d3-geo";
 import { feature } from "topojson-client";
@@ -46,6 +46,10 @@ writeFileSync(
   ),
 );
 
+// A separate path reaches the year picker even from a legacy installation
+// that serves its cached home page for every query string and hash.
+copyFileSync("dist/index.html", "dist/history.html");
+
 // Ship flags as one compressed request for offline quizzes. Normal online
 // navigation still works in browsers without service workers.
 const flags = Object.fromEntries(
@@ -58,6 +62,7 @@ writeFileSync("dist/flags.pack", gzipSync(JSON.stringify(flags), { level: 9 }));
 
 const files = [
   "index.html",
+  "history.html",
   "atlas.svg",
   "fonts/atlas-kr.woff2",
   "fonts/atlas-serif.woff2",

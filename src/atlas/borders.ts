@@ -145,6 +145,15 @@ export class Borders {
       const ids = new Set<string>();
       if (active) ids.add(active);
       if (extent && density > 64) {
+        // At close range, use the same detailed line on both sides of a
+        // border even if a neighbour's center falls outside the viewport.
+        if (active && density >= 120) {
+          for (const id of this.atlas.catalog.byCode.get(active)?.borders ?? []) {
+            if (ids.size >= 5) break;
+            const shape = this.base.get(id);
+            if (shape && intersects(shape, extent)) ids.add(id);
+          }
+        }
         const lon = (extent.east + extent.west) / 2,
           lat = (extent.south + extent.north) / 2;
         for (const c of this.atlas.catalog.countries) {
@@ -182,8 +191,8 @@ export class Borders {
     return shapes;
   }
 
-  get(id: string) {
-    return this.displayed.get(id);
+  get(id: string, source: "displayed" | "base" = "displayed") {
+    return (source === "base" ? this.base : this.displayed).get(id);
   }
   pick([lon, lat]: number[]) {
     for (const [id, s] of this.displayed) {

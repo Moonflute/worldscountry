@@ -76,7 +76,9 @@ function App({ atlas }: { atlas: AtlasData }) {
     refocus,
     place,
   } = useReader(atlas);
-  const [epoch, openEpoch] = useState<EpochTab>();
+  const [epoch, openEpoch] = useState<EpochTab | undefined>(() =>
+    location.pathname.endsWith("/history.html") && !location.hash ? "시대별 지도" : undefined,
+  );
   const openHistory = () => openEpoch("시대별 지도");
   const [quiz, setQuiz] = useState<QuizPage | undefined>(quizPage);
   const [conquered, setConquered] = useState(() => readConquest(catalog));
